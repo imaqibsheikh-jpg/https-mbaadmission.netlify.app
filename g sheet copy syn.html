@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHU Business Admissions CRM | Spring 2027</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root { --red:#E30613; --red-dark:#b8000b; --black:#111827; --bg:#f3f5f8; --card:#fff; --border:#e2e8f0; --text:#1e293b; --muted:#64748b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:40px; }
+  .topbar { background:linear-gradient(135deg,var(--black) 0%,#1f2937 65%,var(--red-dark) 100%); color:#fff; padding:16px 20px; border-bottom:4px solid var(--red); }
+  .topbar-inner { max-width:1380px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand-badge { background:var(--red); color:#fff; font-weight:800; padding:10px 13px; border-radius:10px; }
+  .brand h1 { font-size:clamp(16px,2.2vw,21px); font-weight:800; }
+  .brand p { font-size:12px; color:#cbd5e1; }
+  .actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .pill { font-size:12px; font-weight:700; padding:6px 12px; border-radius:999px; }
+  .pill.viewer { background:rgba(16,185,129,.22); border:1px solid #34d399; color:#a7f3d0; }
+  .pill.admin { background:rgba(227,6,19,.25); border:1px solid #f87171; color:#fecaca; }
+  .btn { border:none; border-radius:8px; padding:8px 13px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
+  .btn:hover { opacity:.92; }
+  .btn-red { background:var(--red); color:#fff; }
+  .btn-dark { background:#334155; color:#fff; }
+  .btn-light { background:#fff; color:var(--text); border:1px solid var(--border); }
+  .btn-green { background:#0f766e; color:#fff; }
+  .btn-sm { padding:6px 10px; font-size:12px; }
+  .container { max-width:1380px; margin:16px auto 0; padding:0 16px; }
+  .sync-bar { background:var(--card); border:1px solid var(--border); border-left:4px solid var(--red); border-radius:10px; padding:10px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#10b981; display:inline-block; }
+  .dot.offline { background:#f59e0b; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:14px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:13px 14px; }
+  .kpi-lbl { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); }
+  .kpi-val { font-size:23px; font-weight:800; color:var(--black); margin:4px 0; }
+  .kpi-sub { font-size:11px; color:var(--muted); }
+  .analytics { display:grid; grid-template-columns:1.6fr 1fr; gap:14px; margin-bottom:16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:15px 16px; }
+  .card h3 { font-size:14.5px; font-weight:800; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; }
+  table.m-tbl { width:100%; border-collapse:collapse; font-size:12.5px; }
+  table.m-tbl th { background:#1e293b; color:#fff; padding:7px 8px; text-align:left; font-size:11px; }
+  table.m-tbl td { padding:7px 8px; border-bottom:1px solid var(--border); font-weight:600; }
+  table.m-tbl tr.tot td { background:#f1f5f9; font-weight:800; }
+  .c { text-align:center !important; }
+  .sch-row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:12.5px; }
+  .sch-row.tot { border-top:2px solid #cbd5e1; border-bottom:none; font-weight:800; }
+  .toolbar { background:var(--card); border:1px solid var(--border); border-top:4px solid var(--red); border-radius:12px; padding:12px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
+  .filters { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:14px; display:grid; grid-template-columns:2fr repeat(4,1fr) auto; gap:8px; }
+  .filters input,.filters select { width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff; }
+  .tbl-wrap { background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .tbl-top { padding:11px 15px; background:#f8fafc; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .scroll-x { width:100%; overflow-x:auto; }
+  table.data-tbl { width:100%; border-collapse:collapse; font-size:12.5px; min-width:1020px; }
+  table.data-tbl th { background:var(--black); color:#fff; padding:9px 10px; text-align:left; font-size:11px; }
+  table.data-tbl td { padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  table.data-tbl select { padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; background:#fff; }
+  .mobile-list { display:none; padding:12px; flex-direction:column; gap:10px; }
+  .m-item { border:1px solid var(--border); border-left:4px solid var(--red); border-radius:10px; padding:11px; background:#fff; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .b-prog { background:#e0e7ff; color:#1e3a8a; }
+  .b-src { background:#dcfce7; color:#166534; }
+  .b-app { background:#d1fae5; color:#065f46; border:1px solid #6ee7b7; }
+  body.view-only .admin-only { display:none !important; }
+  .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.65); display:none; align-items:center; justify-content:center; z-index:999; padding:12px; }
+  .modal-bg.open { display:flex; }
+  .modal-box { background:#fff; border-radius:12px; width:100%; max-width:660px; max-height:92vh; overflow-y:auto; border-top:5px solid var(--red); }
+  .modal-hd { padding:13px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+  .modal-bd { padding:15px 16px; }
+  .modal-ft { padding:11px 16px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; background:#f8fafc; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .fg { display:flex; flex-direction:column; gap:4px; }
+  .fg.full { grid-column:1 / -1; }
+  .fg label { font-size:12px; font-weight:700; }
+  .fg input,.fg select,.fg textarea { padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; }
+  @media (max-width:1100px) { .kpi-grid { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:900px) { .analytics { grid-template-columns:1fr; } .filters { grid-template-columns:1fr 1fr; } }
+  @media (max-width:720px) {
+    .kpi-grid { grid-template-columns:repeat(2,1fr); }
+    .filters { grid-template-columns:1fr; }
+    .scroll-x { display:none; }
+    .mobile-list { display:flex; }
+    .grid2 { grid-template-columns:1fr; }
+  }
+  @media print {
+    .no-print,.admin-only,.mobile-list { display:none !important; }
+    .scroll-x { display:block !important; }
+  }
+</style>
+</head>
+<body class="view-only">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">SHU</div>
+      <div>
+        <h1>SALIM HABIB UNIVERSITY &ndash; MBA WEEKEND PROGRAM</h1>
+        <p>ADMISSION MANAGEMENT DASHBOARD | SPRING 2027 &bull; BBA (2.5 Yrs), MBA (1.5 Yrs) &amp; MBA (2 Yrs)</p>
+      </div>
+    </div>
+    <div class="actions">
+      <span id="modeBadge" class="pill viewer">View-Only Mode</span>
+      <button type="button" class="btn btn-light btn-sm no-print" id="shareLinkBtn">Share View-Only Link</button>
+      <button type="button" class="btn btn-light btn-sm no-print" id="printReportBtn">Print Report</button>
+      <button type="button" class="btn btn-red btn-sm no-print" id="authBtn">Admin Unlock</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="sync-bar no-print">
+    <div style="display:flex; align-items:center; gap:8px; font-weight:600;">
+      <span id="syncDot" class="dot offline"></span>
+      <span id="syncStatusText">Loading...</span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn btn-light btn-sm" id="resetVisitSeedBtn">Reset / Reload Seed Data (21 Visit + 30 Portal)</button>
+      <button type="button" class="btn btn-light btn-sm" id="refreshBtn">Refresh Live Data</button>
+      <button type="button" class="btn btn-light btn-sm admin-only" id="sheetSetupBtn">Google Sheet Setup</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Applications</div><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-sub" id="kpiSourceSplit">Portal: 0 | Visit: 0 | Ref: 0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Paid / Enrolled</div><div class="kpi-val" id="kpiPaid">0</div><div class="kpi-sub">Confirmed Admissions</div></div>
+    <div class="kpi"><div class="kpi-lbl">Voucher Sent</div><div class="kpi-val" id="kpiVoucherSent">0</div><div class="kpi-sub" id="kpiVoucherAmt">Voucher Sum: Rs. 0</div></div>
+    <div class="kpi"><div class="kpi-lbl">Under Discussion</div><div class="kpi-val" id="kpiUnderDisc">0</div><div class="kpi-sub">Active Follow-ups</div></div>
+    <div class="kpi"><div class="kpi-lbl">Not Interested</div><div class="kpi-val" id="kpiNotInt">0</div><div class="kpi-sub">Closed / Declined</div></div>
+    <div class="kpi"><div class="kpi-lbl">Amount Received</div><div class="kpi-val" id="kpiAmtReceived" style="font-size:19px;">0</div><div class="kpi-sub">Semester Fee Collected (Rs.)</div></div>
+  </div>
+
+  <div class="analytics">
+    <div class="card">
+      <h3><span>Program-Wise Status Matrix</span><span style="font-size:11px; color:var(--muted);">Spring 2027</span></h3>
+      <table class="m-tbl">
+        <thead>
+          <tr><th>Program</th><th class="c">Applications</th><th class="c">Paid</th><th class="c">Voucher Sent</th><th class="c">Under Discussion</th><th class="c">Not Interested</th></tr>
+        </thead>
+        <tbody id="programMatrixBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3><span>Scholarship / Discount Summary</span><span style="font-size:11px; color:var(--muted);">Students</span></h3>
+      <div id="scholarshipSummaryBody"></div>
+    </div>
+  </div>
+
+  <div class="toolbar admin-only no-print">
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <label class="btn btn-red" id="uploadPortalBtn" style="cursor:pointer;">
+        Upload Portal CSV / Excel
+        <input type="file" id="portalFileInput" accept=".csv,.xlsx,.xls" style="display:none;">
+      </label>
+      <button type="button" class="btn btn-dark" id="addLeadBtn">+ Add Campus Visit / Reference</button>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn btn-green btn-sm" id="exportExcelBtn">Export Filtered Excel</button>
+      <button type="button" class="btn btn-light btn-sm" id="forceSyncBtn">Force Save to Google Sheet</button>
+    </div>
+  </div>
+
+  <div class="filters no-print">
+    <input type="text" id="searchInput" placeholder="Search Name, App ID, Mobile, Scholarship or Remarks...">
+    <select id="filterProgram">
+      <option value="ALL">All Programs</option>
+      <option value="MBA 1.5">MBA 1.5</option>
+      <option value="MBA 2">MBA 2</option>
+      <option value="BBA 2.5">BBA 2.5</option>
+    </select>
+    <select id="filterStatus">
+      <option value="ALL">All Statuses</option>
+      <option value="Paid">Paid</option>
+      <option value="Voucher Sent">Voucher Sent</option>
+      <option value="Under Discussion">Under Discussion</option>
+      <option value="Not Interested">Not Interested</option>
+    </select>
+    <select id="filterScholarship">
+      <option value="ALL">All Scholarships</option>
+      <option value="Financial Assistance 25%">Financial Assistance 25%</option>
+      <option value="Employee Discount 50%">Employee Discount 50%</option>
+      <option value="SHU Alumni 50%">SHU Alumni 50%</option>
+      <option value="Financial Assistance 50%">Financial Assistance 50%</option>
+      <option value="No Scholarship">No Scholarship</option>
+      <option value="Sibling Discount 25%">Sibling Discount 25%</option>
+    </select>
+    <select id="filterSource">
+      <option value="ALL">All Sources</option>
+      <option value="Online Portal">Online Portal</option>
+      <option value="Campus Visit">Campus Visit</option>
+      <option value="Reference">Reference</option>
+    </select>
+    <button type="button" class="btn btn-light btn-sm" id="resetFiltersBtn">Reset</button>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-top">
+      <strong>Student Records (<span id="visibleCount">0</span> of <span id="totalCount">0</span>)</strong>
+      <span style="font-size:11.5px; color:var(--muted);">Portal upload auto-marks matching visit records as "Application form filled"</span>
+    </div>
+    <div class="scroll-x">
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th>S No</th><th>ID / Visit</th><th>Student Name</th><th>Program</th><th>Mobile Num</th>
+            <th>Status</th><th>Remarks</th><th>Scholarship</th><th>Paid (Rs.)</th><th class="admin-only no-print">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="recordsTbody"></tbody>
+      </table>
+    </div>
+    <div class="mobile-list" id="mobileCardsContainer"></div>
+  </div>
+</div>
+
+<!-- PIN Modal -->
+<div class="modal-bg" id="pinModalBackdrop">
+  <div class="modal-box" style="max-width:390px;">
+    <div class="modal-hd">
+      <h3>Admin PIN Unlock</h3>
+      <button type="button" id="closePinModalBtn" style="background:none;border:none;font-size:22px;cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-bd">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:8px;">Enter Admin PIN (Default: <strong>1234</strong>)</p>
+      <div class="fg">
+        <label for="pinInput">Admin PIN</label>
+        <input type="text" inputmode="numeric" id="pinInput" autocomplete="off" placeholder="1234">
+        <div id="pinErrorMsg" style="color:#be123c;font-size:12px;font-weight:700;display:none;margin-top:4px;">Incorrect PIN.</div>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button type="button" class="btn btn-light" id="cancelPinBtn">Cancel</button>
+      <button type="button" class="btn btn-red" id="confirmPinBtn">Unlock Admin</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lead Modal -->
+<div class="modal-bg" id="leadModalBackdrop">
+  <div class="modal-box">
+    <div class="modal-hd">
+      <h3 id="leadModalTitle">Add / Update Student Record</h3>
+      <button type="button" id="closeLeadModalBtn" style="background:none;border:none;font-size:22px;cursor:pointer;">&times;</button>
+    </div>
+    <form id="leadForm">
+      <div class="modal-bd">
+        <input type="hidden" id="f_recordId">
+        <div class="grid2">
+          <div class="fg"><label>Lead Source *</label><select id="f_source" required><option value="Campus Visit">Campus Visit (Walk-in)</option><option value="Reference">Reference</option><option value="Online Portal">Online Portal</option></select></div>
+          <div class="fg"><label>Application ID</label><input type="text" id="f_appId" placeholder="e.g. 47316 or Visit #22"></div>
+          <div class="fg"><label>Student Name *</label><input type="text" id="f_fullName" required></div>
+          <div class="fg"><label>Father Name</label><input type="text" id="f_fatherName"></div>
+          <div class="fg"><label>Mobile Number *</label><input type="text" id="f_mobile" required placeholder="03XXXXXXXXX"></div>
+          <div class="fg"><label>Email Address</label><input type="email" id="f_email"></div>
+          <div class="fg"><label>Program *</label><select id="f_program" required><option value="MBA 1.5">MBA 1.5</option><option value="MBA 2">MBA 2</option><option value="BBA 2.5">BBA 2.5</option></select></div>
+          <div class="fg"><label>Status *</label><select id="f_stage" required><option value="Under Discussion">Under Discussion</option><option value="Voucher Sent">Voucher Sent</option><option value="Paid">Paid</option><option value="Not Interested">Not Interested</option></select></div>
+          <div class="fg"><label>Scholarship / Discount</label><select id="f_scholarship"><option value="">-- None / Unassigned --</option><option value="Financial Assistance 25%">Financial Assistance 25%</option><option value="Employee Discount 50%">Employee Discount 50%</option><option value="SHU Alumni 50%">SHU Alumni 50%</option><option value="Financial Assistance 50%">Financial Assistance 50%</option><option value="No Scholarship">No Scholarship</option><option value="Sibling Discount 25%">Sibling Discount 25%</option></select></div>
+          <div class="fg"><label>Amount Paid (Rs.)</label><input type="number" id="f_paidAmt" min="0"></div>
+          <div class="fg"><label>Voucher Amount (Rs.)</label><input type="number" id="f_voucherAmt" min="0"></div>
+          <div class="fg"><label>Reference / Source Notes</label><input type="text" id="f_refDetails"></div>
+          <div class="fg full"><label>Remarks</label><textarea id="f_remarks" rows="3"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-ft">
+        <button type="button" class="btn btn-light" id="cancelLeadBtn">Cancel</button>
+        <button type="submit" class="btn btn-red">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Config Modal -->
+<div class="modal-bg" id="configModalBackdrop">
+  <div class="modal-box" style="max-width:540px;">
+    <div class="modal-hd">
+      <h3>Google Sheet Cloud Sync Setup (Sync Copy)</h3>
+      <button type="button" id="closeConfigModalBtn" style="background:none;border:none;font-size:22px;cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-bd">
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+        Paste the Web App URL from <strong>MBA Weekend Cohort &ndash; Spring 2027 (CRM Sync Copy) &rarr; Extensions &rarr; Apps Script</strong>:
+      </p>
+      <div class="fg">
+        <label>Google Apps Script Web App URL</label>
+        <input type="url" id="cfg_scriptUrl" placeholder="https://script.google.com/macros/s/...../exec">
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button type="button" class="btn btn-light" id="cancelConfigBtn">Close</button>
+      <button type="button" class="btn btn-red" id="saveConfigBtn">Save &amp; Sync</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const DEFAULT_SCRIPT_URL = "";
+  const ADMIN_PIN = "1234";
+  const STORAGE_KEY = "shu_admissions_crm_v3";
+  const SEEDED_FLAG_KEY = "shu_admissions_visit_seeded_v1";
+  const URL_STORAGE_KEY = "shu_admissions_copy_script_url";
+  const PROGRAMS = ["MBA 1.5", "MBA 2", "BBA 2.5"];
+  const STATUSES = ["Paid", "Voucher Sent", "Under Discussion", "Not Interested"];
+  const SCHOLARSHIPS = [
+    "Financial Assistance 25%",
+    "Employee Discount 50%",
+    "SHU Alumni 50%",
+    "Financial Assistance 50%",
+    "No Scholarship",
+    "Sibling Discount 25%"
+  ];
+
+  const INITIAL_VISIT_RECORDS = [
+    {"Record_ID":"VISIT-2027-001","Application_ID":"Visit #1","Full_Name":"Hoor Anwar","Father_Name":"","Mobile_Num":"03482388636","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #1","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"So I have taking admission in nearest university","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-002","Application_ID":"Visit #2","Full_Name":"Ishmal","Father_Name":"","Mobile_Num":"","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #2","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"NI","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-003","Application_ID":"Visit #3","Full_Name":"Sana","Father_Name":"","Mobile_Num":"","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #3","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"NI","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-004","Application_ID":"Visit #4","Full_Name":"Maham","Father_Name":"","Mobile_Num":"","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #4","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"NI","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-005","Application_ID":"Visit #5","Full_Name":"Hifza","Father_Name":"","Mobile_Num":"","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #5","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"NI","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-006","Application_ID":"Visit #6","Full_Name":"Shabana","Father_Name":"","Mobile_Num":"03162406847","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #6","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"result pending","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-007","Application_ID":"Visit #7","Full_Name":"Rubab","Father_Name":"","Mobile_Num":"03193590684","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #7","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"result pending","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-008","Application_ID":"Visit #8","Full_Name":"Hamza","Father_Name":"","Mobile_Num":"03423054656","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #8","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"will decide","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-009","Application_ID":"Visit #9","Full_Name":"Bisma","Father_Name":"","Mobile_Num":"03282496263","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #9","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"will decide","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-010","Application_ID":"Visit #10","Full_Name":"Kinza Siddiqui","Father_Name":"","Mobile_Num":"03342493010","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #10","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"will decide | Application form filled (#47283)","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-011","Application_ID":"Visit #11","Full_Name":"Malaika","Father_Name":"","Mobile_Num":"03343288411","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #11","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"in last semester BBA","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-012","Application_ID":"Visit #12","Full_Name":"Waheed Iqbal","Father_Name":"","Mobile_Num":"03492036574","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 2","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #12","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"will inform in a week","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-013","Application_ID":"Visit #13","Full_Name":"Huzaifa","Father_Name":"","Mobile_Num":"03472920078","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #13","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"will inform in a week","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-014","Application_ID":"Visit #14","Full_Name":"Soofia","Father_Name":"","Mobile_Num":"03030292601","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 2","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #14","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"2026-12-12","Remarks":"from indus hospital job timing issue + financial issue , visit on 12 dec 3 pm to discuss","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-015","Application_ID":"Visit #15","Full_Name":"Dua","Father_Name":"","Mobile_Num":"03232514424","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 2","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #15","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"2026-12-13","Remarks":"will come on 13 dec | Application form filled (#47190)","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-016","Application_ID":"Visit #16","Full_Name":"Saba","Father_Name":"","Mobile_Num":"03243452608","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 2","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #16","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Done","Followup_Date":"","Remarks":"test done","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-017","Application_ID":"Visit #17","Full_Name":"Muhammad Zaid","Father_Name":"","Mobile_Num":"03182694361","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 2","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #17","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Pharmacy dewan 3.3 / will after the final exam of pharmacy","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-018","Application_ID":"Visit #18","Full_Name":"Urwa","Father_Name":"","Mobile_Num":"03172999528","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 2","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #18","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Pharmacy dewan 3.3 / will after the final exam of pharmacy","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-019","Application_ID":"Visit #19","Full_Name":"Umer Bin Imran","Father_Name":"","Mobile_Num":"03359768982","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #19","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"In last semester bba 2.5","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-020","Application_ID":"Visit #20","Full_Name":"Sunaina","Father_Name":"","Mobile_Num":"03182708391","Email_Address":"","Portal_Program_Raw":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #20","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"BBA from ILMA 2.9 / joined ilma","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"VISIT-2027-021","Application_ID":"Visit #21","Full_Name":"Kanza","Father_Name":"","Mobile_Num":"03155502808","Email_Address":"","Portal_Program_Raw":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Reference_Details":"Campus Visit S.No #21","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Adc waiting for result but not sure for 50% | Application form filled (#47283)","Created_At":"2026-12-09","Updated_At":"2026-12-09"}
+  ];
+
+  const INITIAL_PORTAL_RECORDS = [
+    {"Record_ID":"PORTAL-2027-46253","Application_ID":"46253","Full_Name":"Shah Noor","Father_Name":"","Mobile_Num":"03327970684","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | voucher sent 154,072 / will pay in mid of dec","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46230","Application_ID":"46230","Full_Name":"Umer Altaf Khan","Father_Name":"","Mobile_Num":"03353534989","Email_Address":"","Portal_Program_Raw":"MBA 1.5","Program":"MBA 1.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | voucher sent 70000 till 10 Dec","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46448","Application_ID":"46448","Full_Name":"Salma Ali","Father_Name":"","Mobile_Num":"03232019305","Email_Address":"","Portal_Program_Raw":"BBA 2.5","Program":"BBA 2.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | come 23 oct 10 am for test / NI","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46614","Application_ID":"46614","Full_Name":"Muhammad Ahad","Father_Name":"","Mobile_Num":"03255322723","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | Voucher sent 131,746 till 11 nov / waiting for iobm result on 23 dec","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46613","Application_ID":"46613","Full_Name":"Abdul Rehman","Father_Name":"","Mobile_Num":"03308714577","Email_Address":"","Portal_Program_Raw":"MBA 1.5","Program":"MBA 1.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | Voucher sent 131,746 till 11 nov / waiting for iobm result on 23 dec","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46626","Application_ID":"46626","Full_Name":"Syeda Fatima","Father_Name":"","Mobile_Num":"03062961940","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | will visit after 15 nov","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46697","Application_ID":"46697","Full_Name":"Raja Moin Khan","Father_Name":"","Mobile_Num":"03172936374","Email_Address":"","Portal_Program_Raw":"BBA 2.5","Program":"BBA 2.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | details shared will decide soon","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46761","Application_ID":"46761","Full_Name":"Ali Wazir Ali Nindwani","Father_Name":"","Mobile_Num":"03332212557","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | want to mba afer bcom","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-41064","Application_ID":"41064","Full_Name":"Rumaisa Jamil","Father_Name":"","Mobile_Num":"03354954436","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | sent voucher she needs 100% scholarship waiting for result in last semester","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46791","Application_ID":"46791","Full_Name":"Afzal Mirza","Father_Name":"","Mobile_Num":"03330225650","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | will come for test on sat 14 Nov","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46790","Application_ID":"46790","Full_Name":"Aijaz Ali","Father_Name":"","Mobile_Num":"03123244716","Email_Address":"","Portal_Program_Raw":"BBA 2.5","Program":"BBA 2.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | details shared NR","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46861","Application_ID":"46861","Full_Name":"Zunair Khuwaja","Father_Name":"","Mobile_Num":"03352521280","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | Deatisl shared","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46978","Application_ID":"46978","Full_Name":"Hunzila Gulzar","Father_Name":"","Mobile_Num":"03341374998","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | Deatisl shared","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46968","Application_ID":"46968","Full_Name":"Arbaz Arbaz Hussain","Father_Name":"","Mobile_Num":"03142221261","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | 154,072 till 30 nov / NR","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46919","Application_ID":"46919","Full_Name":"Malaika Asghar","Father_Name":"","Mobile_Num":"03453218855","Email_Address":"","Portal_Program_Raw":"MBA 1.5","Program":"MBA 1.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | final exam on 20 feb","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-46996","Application_ID":"46996","Full_Name":"Tariq Amin","Father_Name":"","Mobile_Num":"03152630831","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | 35000 till 15 dec","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47190","Application_ID":"47190","Full_Name":"Dua Gulzar","Father_Name":"","Mobile_Num":"03232514424","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | come for test saturday 12 dec","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47189","Application_ID":"47189","Full_Name":"Qandeel Ahmed","Father_Name":"","Mobile_Num":"03212282238","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | come for test 13 dec at10 am","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47158","Application_ID":"47158","Full_Name":"Saba Javed Hussain","Father_Name":"","Mobile_Num":"03295452537","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | sent voucher 12 dec 154072","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47146","Application_ID":"47146","Full_Name":"Faryal Naveed","Father_Name":"","Mobile_Num":"03460876839","Email_Address":"","Portal_Program_Raw":"MBA 1.5","Program":"MBA 1.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | sent voucher 12 dec 131,746","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47138","Application_ID":"47138","Full_Name":"Adnan Akhtar","Father_Name":"","Mobile_Num":"03014994185","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | deatials sahared / NR","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47110","Application_ID":"47110","Full_Name":"Ali Jabbar","Father_Name":"","Mobile_Num":"03336407310","Email_Address":"","Portal_Program_Raw":"MBA 1.5","Program":"MBA 1.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | sent voucher 12 dec 131,746","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47103","Application_ID":"47103","Full_Name":"Muhammad Kaab","Father_Name":"","Mobile_Num":"03212021448","Email_Address":"","Portal_Program_Raw":"BBA 2.5","Program":"BBA 2.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | not eligible 45 % in ADC","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47091","Application_ID":"47091","Full_Name":"Rahmatullah Rajper","Father_Name":"","Mobile_Num":"03033719138","Email_Address":"","Portal_Program_Raw":"BBA 2.5","Program":"BBA 2.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | deatials sahared / NR","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47089","Application_ID":"47089","Full_Name":"Muhammad Umar Farooq","Father_Name":"","Mobile_Num":"03014984168","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | live in lahore unable to come karachi","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47030","Application_ID":"47030","Full_Name":"Muhammad Waseem","Father_Name":"","Mobile_Num":"03153575545","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | Voucher sent 09 dec 154072","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47256","Application_ID":"47256","Full_Name":"Muhammad Ubaid Azad","Father_Name":"","Mobile_Num":"03172488934","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | come for test saturday 12 dec 4pm","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47224","Application_ID":"47224","Full_Name":"Muhammad Ammar Tariq Memon","Father_Name":"","Mobile_Num":"03332353002","Email_Address":"","Portal_Program_Raw":"BBA 2.5","Program":"BBA 2.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | deatials sahared / NR","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47283","Application_ID":"47283","Full_Name":"Kinza Siddiqui","Father_Name":"","Mobile_Num":"03155502808","Email_Address":"","Portal_Program_Raw":"BBA 2.5","Program":"BBA 2.5","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | come on 12 dec sat 4 pm for test","Created_At":"2026-12-09","Updated_At":"2026-12-09"},
+    {"Record_ID":"PORTAL-2027-47316","Application_ID":"47316","Full_Name":"Gulzar Haider","Father_Name":"","Mobile_Num":"03024490492","Email_Address":"","Portal_Program_Raw":"MBA 2","Program":"MBA 2","Lead_Source":"Online Portal","Reference_Details":"Application form filled","Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Test_Status":"Pending","Followup_Date":"","Remarks":"Application form filled | deatials sahared / NR","Created_At":"2026-12-09","Updated_At":"2026-12-09"}
+  ];
+
+  let records = [];
+  let isAdmin = false;
+
+  function normProg(v) {
+    const s = String(v || "").trim().toLowerCase();
+    if (s.includes("1.5")) return "MBA 1.5";
+    if (s.includes("bba")) return "BBA 2.5";
+    return "MBA 2";
+  }
+
+  function mapPortalProg(raw) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (!s) return null;
+    if (s.includes("bba")) return "BBA 2.5";
+    if (s.includes("1.5")) return "MBA 1.5";
+    if (s.includes("mba")) return "MBA 2";
+    return null;
+  }
+
+  function normStatus(v) {
+    const s = String(v || "").trim().toLowerCase();
+    if (s.includes("paid") || s.includes("enrolled")) return "Paid";
+    if (s.includes("voucher")) return "Voucher Sent";
+    if (s.includes("not interested") || s.includes("declined")) return "Not Interested";
+    return "Under Discussion";
+  }
+
+  function normMobile(raw) {
+    let d = String(raw || "").replace(/[^0-9]/g, "");
+    if (d.startsWith("92") && d.length === 12) d = "0" + d.slice(2);
+    else if (d.length === 10 && d.startsWith("3")) d = "0" + d;
+    return d;
+  }
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtNum(n) {
+    return (Number(n) || 0).toLocaleString("en-PK");
+  }
+
+  function getUrl() {
+    try { return localStorage.getItem(URL_STORAGE_KEY) || DEFAULT_SCRIPT_URL; } catch (e) { return DEFAULT_SCRIPT_URL; }
+  }
+
+  function setStatus(txt, online) {
+    const el = document.getElementById("syncStatusText");
+    const dot = document.getElementById("syncDot");
+    if (el) el.textContent = txt;
+    if (dot) dot.classList.toggle("offline", !online);
+  }
+
+  function showModal(id) {
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.style.display = "flex";
+    m.classList.add("open");
+  }
+
+  function hideModal(id) {
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.classList.remove("open");
+    m.style.display = "none";
+  }
+
+  function applyMode() {
+    const badge = document.getElementById("modeBadge");
+    const authBtn = document.getElementById("authBtn");
+    if (isAdmin) {
+      document.body.classList.remove("view-only");
+      if (badge) { badge.className = "pill admin"; badge.textContent = "Admin Mode (Edit Enabled)"; }
+      if (authBtn) authBtn.textContent = "Lock View";
+    } else {
+      document.body.classList.add("view-only");
+      if (badge) { badge.className = "pill viewer"; badge.textContent = "View-Only Mode"; }
+      if (authBtn) authBtn.textContent = "Admin Unlock";
+    }
+    renderAll();
+  }
+
+  window.shuUnlockAdmin = function(pinVal) {
+    const inp = document.getElementById("pinInput");
+    const err = document.getElementById("pinErrorMsg");
+    const val = String(pinVal !== undefined ? pinVal : (inp ? inp.value : "")).replace(/\s+/g, "");
+    if (val === ADMIN_PIN) {
+      isAdmin = true;
+      try { sessionStorage.setItem("shu_admin_unlocked", "true"); } catch (e) {}
+      hideModal("pinModalBackdrop");
+      applyMode();
+      return true;
+    }
+    if (err) err.style.display = "block";
+    return false;
+  };
+
+  window.shuLockAdmin = function() {
+    isAdmin = false;
+    try { sessionStorage.removeItem("shu_admin_unlocked"); } catch (e) {}
+    applyMode();
+  };
+
+  function openPin() {
+    const err = document.getElementById("pinErrorMsg");
+    const inp = document.getElementById("pinInput");
+    if (err) err.style.display = "none";
+    if (inp) inp.value = "";
+    showModal("pinModalBackdrop");
+    setTimeout(function() { if (inp) inp.focus(); }, 50);
+  }
+
+  function loadLocal() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const seeded = localStorage.getItem(SEEDED_FLAG_KEY) === "true";
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length > 0) {
+          records = arr;
+          return;
+        }
+      }
+      if (!seeded) {
+        records = INITIAL_VISIT_RECORDS.concat(INITIAL_PORTAL_RECORDS).map(function(x) { return Object.assign({}, x); });
+        saveLocal();
+        localStorage.setItem(SEEDED_FLAG_KEY, "true");
+      } else {
+        records = [];
+      }
+    } catch (e) {
+      records = INITIAL_VISIT_RECORDS.concat(INITIAL_PORTAL_RECORDS).map(function(x) { return Object.assign({}, x); });
+    }
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) {}
+  }
+
+  function reloadVisitSeed() {
+    if (!confirm("Reload all 51 initial records (21 Campus Visit + 30 Portal applicants)?")) return;
+    records = INITIAL_VISIT_RECORDS.concat(INITIAL_PORTAL_RECORDS).map(function(x) { return Object.assign({}, x); });
+    try { localStorage.setItem(SEEDED_FLAG_KEY, "true"); } catch (e) {}
+    syncCloud(true);
+  }
+
+  async function loadCloud() {
+    loadLocal();
+    renderAll();
+    const url = getUrl();
+    if (!url) {
+      setStatus("Local Storage Active (" + records.length + " records) — Set Sync Copy URL in Google Sheet Setup", false);
+      return;
+    }
+    setStatus("Syncing with Google Sheet Copy...", true);
+    try {
+      const res = await fetch(url, { method: "GET", cache: "no-store" });
+      const data = await res.json();
+      if (data && data.status === "success" && Array.isArray(data.records) && data.records.length > 0) {
+        records = data.records.map(function(r) {
+          return Object.assign({}, r, {
+            Program: normProg(r.Program),
+            Stage: normStatus(r.Stage),
+            Scholarship: r.Scholarship || ""
+          });
+        });
+        saveLocal();
+        setStatus("Live Synced with Sync Copy (" + records.length + " records)", true);
+        renderAll();
+      } else {
+        setStatus("Connected to Sync Copy (Sheet empty — click 'Force Save to Google Sheet' to push " + records.length + " records)", true);
+      }
+    } catch (e) {
+      setStatus("Local / Cached Mode (" + records.length + " records)", false);
+    }
+  }
+
+  async function syncCloud(manual) {
+    saveLocal();
+    renderAll();
+    const url = getUrl();
+    if (!url) {
+      if (manual) alert("Saved locally. Add your Sync Copy Web App URL in Google Sheet Setup for 2-way sync.");
+      return;
+    }
+    setStatus("Saving to Google Sheet Copy...", true);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "sync_all", pin: ADMIN_PIN, records: records })
+      });
+      const data = await res.json();
+      if (data && data.status === "success") {
+        setStatus("Saved & Live Synced with Sync Copy (" + records.length + " records)", true);
+        if (manual) alert("Synced " + records.length + " records to Google Sheet Sync Copy.");
+      } else {
+        setStatus("Saved locally", false);
+        if (manual) alert("Saved locally.");
+      }
+    } catch (e) {
+      setStatus("Saved locally (Offline / CORS)", false);
+      if (manual) alert("Saved locally.");
+    }
+  }
+
+  function processRows(rows) {
+    const map = {};
+    rows.forEach(function(row) {
+      const rawProg = String(row["Program 1"] || row["Program"] || "").trim();
+      const prog = mapPortalProg(rawProg);
+      if (!prog) return;
+      const appId = String(row["Application ID"] || "").trim();
+      const name = String(row["Full Name"] || [row["First Name"], row["Middle Name"], row["Last Name"]].filter(Boolean).join(" ")).trim();
+      const father = String(row["Father Full Name"] || [row["Father First Name"], row["Father Middle Name"], row["Father Last Name"]].filter(Boolean).join(" ")).trim();
+      const mob = normMobile(row["Mobile Num"] || row["Mobile"] || "");
+      const email = String(row["Email Address"] || "").trim().toLowerCase();
+      const key = email || (mob + "_" + name.toLowerCase());
+      map[key] = { appId: appId, name: name, father: father, mob: mob, email: email, rawProg: rawProg, prog: prog };
+    });
+
+    const list = Object.values(map);
+    if (!list.length) {
+      alert("No matching BBA 2 Years / MBA 1.5 Years / MBA rows found in file.");
+      return;
+    }
+
+    let added = 0, marked = 0, skipped = 0;
+    const today = new Date().toISOString().slice(0, 10);
+
+    list.forEach(function(item) {
+      const idx = records.findIndex(function(r) {
+        if (item.appId && r.Application_ID && String(r.Application_ID) === item.appId) return true;
+        if (item.email && r.Email_Address && r.Email_Address.toLowerCase() === item.email) return true;
+        if (item.mob && r.Mobile_Num && normMobile(r.Mobile_Num) === item.mob) return true;
+        if (item.name && r.Full_Name && r.Full_Name.trim().toLowerCase() === item.name.toLowerCase() && normProg(r.Program) === item.prog) return true;
+        return false;
+      });
+
+      if (idx !== -1) {
+        const ex = records[idx];
+        let chg = false;
+        if (!ex.Father_Name && item.father) { ex.Father_Name = item.father; chg = true; }
+        if (!ex.Email_Address && item.email) { ex.Email_Address = item.email; chg = true; }
+        if (ex.Lead_Source === "Campus Visit" || ex.Lead_Source === "Reference") {
+          const tag = item.appId ? ("Application form filled (#" + item.appId + ")") : "Application form filled";
+          if (!/application form filled/i.test(ex.Remarks || "")) {
+            ex.Remarks = ex.Remarks ? (ex.Remarks + " | " + tag) : tag;
+            marked++;
+            chg = true;
+          }
+          ex.Updated_At = today;
+        } else if (!ex.Application_ID && item.appId) {
+          ex.Application_ID = item.appId;
+          chg = true;
+        }
+        if (!chg) skipped++;
+      } else {
+        records.unshift({
+          Record_ID: "REC-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+          Application_ID: item.appId,
+          Full_Name: item.name,
+          Father_Name: item.father,
+          Mobile_Num: item.mob,
+          Email_Address: item.email,
+          Portal_Program_Raw: item.rawProg,
+          Program: item.prog,
+          Lead_Source: "Online Portal",
+          Reference_Details: "",
+          Stage: "Under Discussion",
+          Scholarship: "",
+          Voucher_Amount: "",
+          Fee_Paid_Amount: "",
+          Test_Status: "Pending",
+          Followup_Date: "",
+          Remarks: "",
+          Created_At: today,
+          Updated_At: today
+        });
+        added++;
+      }
+    });
+
+    syncCloud(false);
+    alert("Portal File Processed!\n• New Portal Applicants Added: " + added + "\n• Visit / Reference Leads Marked 'Application form filled': " + marked + "\n• Existing Records Preserved: " + skipped);
+  }
+
+  function onFileUpload(ev) {
+    const f = ev.target.files[0];
+    if (!f) return;
+    const ext = f.name.split(".").pop().toLowerCase();
+    if (ext === "csv" && typeof Papa !== "undefined") {
+      Papa.parse(f, { header: true, skipEmptyLines: true, complete: function(res) { processRows(res.data); } });
+    } else if (typeof XLSX !== "undefined") {
+      const rd = new FileReader();
+      rd.onload = function(e) {
+        const wb = XLSX.read(e.target.result, { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        processRows(XLSX.utils.sheet_to_json(ws, { defval: "" }));
+      };
+      rd.readAsArrayBuffer(f);
+    } else {
+      alert("CSV/Excel parser not ready.");
+    }
+    ev.target.value = "";
+  }
+
+  function openLead(id) {
+    document.getElementById("leadForm").reset();
+    document.getElementById("f_recordId").value = "";
+    if (id) {
+      const r = records.find(function(x) { return x.Record_ID === id; });
+      if (!r) return;
+      document.getElementById("leadModalTitle").textContent = "Update Student Record";
+      document.getElementById("f_recordId").value = r.Record_ID;
+      document.getElementById("f_source").value = r.Lead_Source || "Campus Visit";
+      document.getElementById("f_appId").value = r.Application_ID || "";
+      document.getElementById("f_fullName").value = r.Full_Name || "";
+      document.getElementById("f_fatherName").value = r.Father_Name || "";
+      document.getElementById("f_mobile").value = r.Mobile_Num || "";
+      document.getElementById("f_email").value = r.Email_Address || "";
+      document.getElementById("f_program").value = normProg(r.Program);
+      document.getElementById("f_stage").value = normStatus(r.Stage);
+      document.getElementById("f_scholarship").value = r.Scholarship || "";
+      document.getElementById("f_paidAmt").value = r.Fee_Paid_Amount || "";
+      document.getElementById("f_voucherAmt").value = r.Voucher_Amount || "";
+      document.getElementById("f_refDetails").value = r.Reference_Details || "";
+      document.getElementById("f_remarks").value = r.Remarks || "";
+    } else {
+      document.getElementById("leadModalTitle").textContent = "Add Campus Visit / Reference Lead";
+      document.getElementById("f_source").value = "Campus Visit";
+      document.getElementById("f_stage").value = "Under Discussion";
+    }
+    showModal("leadModalBackdrop");
+  }
+
+  function closeLead() {
+    hideModal("leadModalBackdrop");
+  }
+
+  function saveLead(ev) {
+    ev.preventDefault();
+    const id = document.getElementById("f_recordId").value;
+    const today = new Date().toISOString().slice(0, 10);
+    const pay = {
+      Application_ID: document.getElementById("f_appId").value.trim(),
+      Full_Name: document.getElementById("f_fullName").value.trim(),
+      Father_Name: document.getElementById("f_fatherName").value.trim(),
+      Mobile_Num: normMobile(document.getElementById("f_mobile").value.trim()),
+      Email_Address: document.getElementById("f_email").value.trim().toLowerCase(),
+      Program: document.getElementById("f_program").value,
+      Lead_Source: document.getElementById("f_source").value,
+      Reference_Details: document.getElementById("f_refDetails").value.trim(),
+      Stage: document.getElementById("f_stage").value,
+      Scholarship: document.getElementById("f_scholarship").value,
+      Fee_Paid_Amount: document.getElementById("f_paidAmt").value.trim(),
+      Voucher_Amount: document.getElementById("f_voucherAmt").value.trim(),
+      Remarks: document.getElementById("f_remarks").value.trim(),
+      Updated_At: today
+    };
+    if (id) {
+      const idx = records.findIndex(function(x) { return x.Record_ID === id; });
+      if (idx !== -1) records[idx] = Object.assign({}, records[idx], pay);
+    } else {
+      records.unshift(Object.assign({
+        Record_ID: "REC-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+        Portal_Program_Raw: "",
+        Test_Status: "Pending",
+        Followup_Date: "",
+        Created_At: today
+      }, pay));
+    }
+    closeLead();
+    syncCloud(false);
+  }
+
+  function delRec(id) {
+    if (!confirm("Remove this student record?")) return;
+    records = records.filter(function(x) { return x.Record_ID !== id; });
+    syncCloud(false);
+  }
+
+  function quickSet(id, field, val) {
+    const idx = records.findIndex(function(x) { return x.Record_ID === id; });
+    if (idx === -1) return;
+    records[idx][field] = val;
+    records[idx].Updated_At = new Date().toISOString().slice(0, 10);
+    syncCloud(false);
+  }
+
+  function getFiltered() {
+    const q = (document.getElementById("searchInput") ? document.getElementById("searchInput").value : "").trim().toLowerCase();
+    const pr = document.getElementById("filterProgram") ? document.getElementById("filterProgram").value : "ALL";
+    const st = document.getElementById("filterStatus") ? document.getElementById("filterStatus").value : "ALL";
+    const sc = document.getElementById("filterScholarship") ? document.getElementById("filterScholarship").value : "ALL";
+    const sr = document.getElementById("filterSource") ? document.getElementById("filterSource").value : "ALL";
+    return records.filter(function(r) {
+      const rp = normProg(r.Program);
+      const rs = normStatus(r.Stage);
+      if (pr !== "ALL" && rp !== pr) return false;
+      if (st !== "ALL" && rs !== st) return false;
+      if (sc !== "ALL" && (r.Scholarship || "") !== sc) return false;
+      if (sr !== "ALL" && r.Lead_Source !== sr) return false;
+      if (q) {
+        const hay = [r.Application_ID, r.Full_Name, r.Mobile_Num, rp, rs, r.Scholarship, r.Remarks, r.Reference_Details].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderAll() {
+    const filtered = getFiltered();
+    const total = records.length;
+    const portalC = records.filter(function(r) { return r.Lead_Source === "Online Portal"; }).length;
+    const visitC = records.filter(function(r) { return r.Lead_Source === "Campus Visit"; }).length;
+    const refC = records.filter(function(r) { return r.Lead_Source === "Reference"; }).length;
+    const paidC = records.filter(function(r) { return normStatus(r.Stage) === "Paid"; }).length;
+    const vouchC = records.filter(function(r) { return normStatus(r.Stage) === "Voucher Sent"; }).length;
+    const discC = records.filter(function(r) { return normStatus(r.Stage) === "Under Discussion"; }).length;
+    const niC = records.filter(function(r) { return normStatus(r.Stage) === "Not Interested"; }).length;
+    const vouchSum = records.reduce(function(a, r) { return a + (Number(r.Voucher_Amount) || 0); }, 0);
+    const paidSum = records.reduce(function(a, r) { return a + (Number(r.Fee_Paid_Amount) || 0); }, 0);
+
+    document.getElementById("kpiTotal").textContent = total;
+    document.getElementById("kpiSourceSplit").textContent = "Portal: " + portalC + " | Visit: " + visitC + " | Ref: " + refC;
+    document.getElementById("kpiPaid").textContent = paidC;
+    document.getElementById("kpiVoucherSent").textContent = vouchC;
+    document.getElementById("kpiVoucherAmt").textContent = "Voucher Sum: Rs. " + fmtNum(vouchSum);
+    document.getElementById("kpiUnderDisc").textContent = discC;
+    document.getElementById("kpiNotInt").textContent = niC;
+    document.getElementById("kpiAmtReceived").textContent = fmtNum(paidSum);
+
+    let sA = 0, sP = 0, sV = 0, sD = 0, sN = 0;
+    const mHtml = PROGRAMS.map(function(p) {
+      const rows = records.filter(function(r) { return normProg(r.Program) === p; });
+      const a = rows.length;
+      const pd = rows.filter(function(r) { return normStatus(r.Stage) === "Paid"; }).length;
+      const vc = rows.filter(function(r) { return normStatus(r.Stage) === "Voucher Sent"; }).length;
+      const dc = rows.filter(function(r) { return normStatus(r.Stage) === "Under Discussion"; }).length;
+      const nc = rows.filter(function(r) { return normStatus(r.Stage) === "Not Interested"; }).length;
+      sA += a; sP += pd; sV += vc; sD += dc; sN += nc;
+      return "<tr><td>" + p + "</td><td class='c'>" + a + "</td><td class='c'>" + pd + "</td><td class='c'>" + vc + "</td><td class='c'>" + dc + "</td><td class='c'>" + nc + "</td></tr>";
+    }).join("");
+    document.getElementById("programMatrixBody").innerHTML = mHtml + "<tr class='tot'><td>Total</td><td class='c'>" + sA + "</td><td class='c'>" + sP + "</td><td class='c'>" + sV + "</td><td class='c'>" + sD + "</td><td class='c'>" + sN + "</td></tr>";
+
+    let schTot = 0;
+    const schHtml = SCHOLARSHIPS.map(function(sc) {
+      const cnt = records.filter(function(r) { return (r.Scholarship || "") === sc; }).length;
+      schTot += cnt;
+      return "<div class='sch-row'><span>" + esc(sc) + "</span><span><b>" + cnt + "</b></span></div>";
+    }).join("") + "<div class='sch-row tot'><span>Total Assigned</span><span>" + schTot + "</span></div>";
+    document.getElementById("scholarshipSummaryBody").innerHTML = schHtml;
+
+    document.getElementById("visibleCount").textContent = filtered.length;
+    document.getElementById("totalCount").textContent = total;
+
+    const tb = document.getElementById("recordsTbody");
+    const mob = document.getElementById("mobileCardsContainer");
+    if (!filtered.length) {
+      tb.innerHTML = "<tr><td colspan='10' style='text-align:center;padding:24px;color:var(--muted);'>No records match filter.</td></tr>";
+      mob.innerHTML = "<div style='text-align:center;padding:20px;color:var(--muted);'>No records match filter.</div>";
+      return;
+    }
+
+    tb.innerHTML = filtered.map(function(r, i) {
+      const pr = normProg(r.Program);
+      const st = normStatus(r.Stage);
+      const sc = r.Scholarship || "";
+      const paid = Number(r.Fee_Paid_Amount) || 0;
+      const appDone = /application form filled/i.test(r.Remarks || "");
+      const stCell = isAdmin
+        ? "<select class='sel-st' data-id='" + esc(r.Record_ID) + "'>" + STATUSES.map(function(x) { return "<option value='" + x + "'" + (st === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select>"
+        : "<b>" + esc(st) + "</b>";
+      const scCell = isAdmin
+        ? "<select class='sel-sc' data-id='" + esc(r.Record_ID) + "'><option value=''" + (sc === "" ? " selected" : "") + ">-- Select --</option>" + SCHOLARSHIPS.map(function(x) { return "<option value='" + x + "'" + (sc === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select>"
+        : (sc ? esc(sc) : "-");
+      return "<tr>" +
+        "<td>" + (i + 1) + "</td>" +
+        "<td><b>" + esc(r.Application_ID || "-") + "</b></td>" +
+        "<td><b>" + esc(r.Full_Name) + "</b><br><span class='badge b-src'>" + esc(r.Lead_Source || "Campus Visit") + "</span>" + (appDone ? " <span class='badge b-app'>App Filled</span>" : "") + "</td>" +
+        "<td><span class='badge b-prog'>" + esc(pr) + "</span></td>" +
+        "<td>" + esc(r.Mobile_Num || "-") + "</td>" +
+        "<td>" + stCell + "</td>" +
+        "<td>" + esc(r.Remarks || "-") + "</td>" +
+        "<td>" + scCell + "</td>" +
+        "<td>" + (paid > 0 ? fmtNum(paid) : "-") + "</td>" +
+        "<td class='admin-only no-print'><button type='button' class='btn btn-light btn-sm btn-ed' data-id='" + esc(r.Record_ID) + "'>Edit</button> <button type='button' class='btn btn-light btn-sm btn-dl' data-id='" + esc(r.Record_ID) + "' style='color:#be123c;'>Del</button></td>" +
+      "</tr>";
+    }).join("");
+
+    mob.innerHTML = filtered.map(function(r, i) {
+      const pr = normProg(r.Program);
+      const st = normStatus(r.Stage);
+      return "<div class='m-item'>" +
+        "<div style='display:flex;justify-content:space-between;'><b>" + (i + 1) + ". " + esc(r.Full_Name) + "</b><span class='badge b-prog'>" + esc(pr) + "</span></div>" +
+        "<div style='font-size:12px;color:var(--muted);'>" + esc(r.Application_ID || "Visit") + " &bull; " + esc(r.Mobile_Num || "No Mobile") + " &bull; <b>" + esc(st) + "</b></div>" +
+        "<div style='font-size:12px;margin-top:6px;'>" + esc(r.Remarks || "-") + "</div>" +
+        "<div class='admin-only' style='margin-top:8px;display:flex;gap:6px;justify-content:flex-end;'><button type='button' class='btn btn-light btn-sm btn-ed' data-id='" + esc(r.Record_ID) + "'>Edit</button><button type='button' class='btn btn-light btn-sm btn-dl' data-id='" + esc(r.Record_ID) + "' style='color:#be123c;'>Del</button></div>" +
+      "</div>";
+    }).join("");
+  }
+
+  function exportXlsx() {
+    if (typeof XLSX === "undefined") return alert("XLSX library not loaded.");
+    const rows = getFiltered().map(function(r, i) {
+      return {
+        "S No": i + 1,
+        "ID / Visit": r.Application_ID,
+        "Student Name": r.Full_Name,
+        "Program": normProg(r.Program),
+        "Mobile Num": r.Mobile_Num,
+        "Status": normStatus(r.Stage),
+        "Remarks": r.Remarks,
+        "Scholarship": r.Scholarship || "",
+        "Amount Paid": Number(r.Fee_Paid_Amount) || 0,
+        "Lead Source": r.Lead_Source
+      };
+    });
+    if (!rows.length) return alert("No records to export.");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Admissions");
+    XLSX.writeFile(wb, "SHU_Admissions_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+  }
+
+  document.addEventListener("click", function(e) {
+    const target = e.target;
+    const btn = target && target.closest ? target.closest("button, label") : null;
+    const id = btn ? btn.id : "";
+
+    if (id === "authBtn") {
+      if (isAdmin) window.shuLockAdmin();
+      else openPin();
+      return;
+    }
+    if (id === "confirmPinBtn") { window.shuUnlockAdmin(); return; }
+    if (id === "closePinModalBtn" || id === "cancelPinBtn") { hideModal("pinModalBackdrop"); return; }
+    if (id === "shareLinkBtn") {
+      const u = new URL(window.location.href);
+      u.searchParams.set("mode", "view");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(u.toString()).then(function() { alert("View-Only Link copied:\n" + u.toString()); });
+      } else {
+        prompt("Copy link:", u.toString());
+      }
+      return;
+    }
+    if (id === "printReportBtn") { window.print(); return; }
+    if (id === "resetVisitSeedBtn") { reloadVisitSeed(); return; }
+    if (id === "refreshBtn") { loadCloud(); return; }
+    if (id === "sheetSetupBtn") {
+      const cfg = document.getElementById("cfg_scriptUrl");
+      if (cfg) cfg.value = getUrl();
+      showModal("configModalBackdrop");
+      return;
+    }
+    if (id === "closeConfigModalBtn" || id === "cancelConfigBtn") { hideModal("configModalBackdrop"); return; }
+    if (id === "saveConfigBtn") {
+      const cfg = document.getElementById("cfg_scriptUrl");
+      const v = cfg ? cfg.value.trim() : "";
+      try { if (v) localStorage.setItem(URL_STORAGE_KEY, v); else localStorage.removeItem(URL_STORAGE_KEY); } catch (err) {}
+      hideModal("configModalBackdrop");
+      loadCloud();
+      return;
+    }
+    if (id === "addLeadBtn") { openLead(null); return; }
+    if (id === "closeLeadModalBtn" || id === "cancelLeadBtn") { closeLead(); return; }
+    if (id === "exportExcelBtn") { exportXlsx(); return; }
+    if (id === "forceSyncBtn") { syncCloud(true); return; }
+    if (id === "resetFiltersBtn") {
+      ["searchInput", "filterProgram", "filterStatus", "filterScholarship", "filterSource"].forEach(function(fid, idx) {
+        const el = document.getElementById(fid);
+        if (el) el.value = idx === 0 ? "" : "ALL";
+      });
+      renderAll();
+      return;
+    }
+
+    const rowBtn = target && target.closest ? target.closest("button[data-id]") : null;
+    if (rowBtn) {
+      const rid = rowBtn.getAttribute("data-id");
+      if (rowBtn.classList.contains("btn-ed")) openLead(rid);
+      else if (rowBtn.classList.contains("btn-dl")) delRec(rid);
+    }
+  });
+
+  document.addEventListener("change", function(e) {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === "portalFileInput") { onFileUpload(e); return; }
+    if (["filterProgram", "filterStatus", "filterScholarship", "filterSource"].indexOf(t.id) !== -1) {
+      renderAll();
+      return;
+    }
+    const rid = t.getAttribute && t.getAttribute("data-id");
+    if (rid) {
+      if (t.classList.contains("sel-st")) quickSet(rid, "Stage", t.value);
+      else if (t.classList.contains("sel-sc")) quickSet(rid, "Scholarship", t.value);
+    }
+  });
+
+  document.addEventListener("input", function(e) {
+    if (e.target && e.target.id === "searchInput") renderAll();
+  });
+
+  document.addEventListener("keydown", function(e) {
+    if (e.target && e.target.id === "pinInput" && e.key === "Enter") {
+      e.preventDefault();
+      window.shuUnlockAdmin();
+    }
+  });
+
+  document.addEventListener("submit", function(e) {
+    if (e.target && e.target.id === "leadForm") saveLead(e);
+  });
+
+  try {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("mode") !== "view" && sessionStorage.getItem("shu_admin_unlocked") === "true") {
+      isAdmin = true;
+    }
+  } catch (e) {}
+
+  applyMode();
+  loadCloud();
+})();
+</script>
+</body>
+</html>
