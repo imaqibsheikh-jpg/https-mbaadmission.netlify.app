@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHU Admissions Suite</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --shu-red: #E30613;
+    --shu-red-dark: #B5040E;
+    --ink-900: #0F172A;
+    --ink-700: #334155;
+    --ink-500: #64748B;
+    --bg-canvas: #F1F5F9;
+    --surface: #FFFFFF;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+
+    --paid-fg: #15803D;
+    --paid-bg: #DCFCE7;
+    --paid-row: #BBF7D0;
+
+    --vouch-fg: #B45309;
+    --vouch-bg: #FEF3C7;
+    --vouch-row: #FDE68A;
+
+    --disc-fg: #0369A1;
+    --disc-bg: #E0F2FE;
+    --disc-row: #BAE6FD;
+
+    --ni-fg: #BE123C;
+    --ni-bg: #FFE4E6;
+    --ni-row: #FECDD3;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+    --shadow-md: 0 8px 24px -4px rgba(15,23,42,.08);
+    --shadow-drawer: -12px 0 40px rgba(15,23,42,.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg-canvas);
+    color: var(--ink-900);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 48px;
+  }
+
+  /* Top Navigation Bar */
+  .app-header {
+    background: var(--ink-900);
+    color: #fff;
+    border-bottom: 3px solid var(--shu-red);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 4px 16px rgba(15,23,42,.18);
+  }
+  .header-inner {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 11px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand-cluster { display: flex; align-items: center; gap: 12px; }
+  .shu-emblem {
+    background: var(--shu-red);
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: .8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(227,6,19,.5);
+  }
+  .brand-titles h1 { font-size: 15.5px; font-weight: 800; color: #F8FAFC; }
+  .brand-titles span { display: block; font-size: 11.5px; color: #94A3B8; font-weight: 500; }
+
+  .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sem-pill-select {
+    background: #1E293B;
+    color: #FACC15;
+    border: 1px solid rgba(250,204,21,.45);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    outline: none;
+  }
+  .hdr-btn {
+    background: rgba(255,255,255,.08);
+    color: #F1F5F9;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .15s ease;
+  }
+  .hdr-btn:hover { background: rgba(255,255,255,.16); }
+  .hdr-btn svg { width: 14px; height: 14px; }
+  .hdr-btn.primary-lock { background: var(--shu-red); border-color: #FCA5A5; color: #fff; font-weight: 700; }
+  .hdr-btn.unlocked-state { background: #15803D; border-color: #86EFAC; color: #fff; font-weight: 700; }
+
+  /* Main Container */
+  .main-wrap { max-width: 1480px; margin: 16px auto 0; padding: 0 20px; }
+
+  /* Subheader: Left Semester Title + Right View Switcher */
+  .sub-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .semester-heading-box { display: flex; align-items: center; gap: 10px; }
+  .semester-heading {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--ink-900);
+    letter-spacing: .3px;
+    padding-left: 12px;
+    border-left: 4px solid var(--shu-red);
+  }
+  .count-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    color: var(--ink-700);
+  }
+  .view-toggles { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .toggle-chip {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--ink-700);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+  .toggle-chip.active { background: var(--ink-900); color: #fff; border-color: var(--ink-900); }
+
+  /* Admin Sync Strip */
+  .admin-sync-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid #0284C7;
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+    font-size: 12.5px;
+  }
+  .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #16A34A; display: inline-block; }
+  .status-dot.warn { background: #F59E0B; }
+
+  /* Interactive KPI Cards */
+  .kpi-deck {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 15px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+  .kpi-card.active-filter { border-color: var(--shu-red); background: #FFFDFD; }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--ink-500); }
+  .kpi-pill { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+  .kpi-number { font-size: 25px; font-weight: 900; color: var(--ink-900); line-height: 1.15; margin-bottom: 4px; }
+  .kpi-foot { font-size: 11.5px; color: var(--ink-500); font-weight: 600; }
+
+  /* Analytics Grid: Matrix + Scholarships */
+  .intel-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .panel-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 15px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .panel-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 9px;
+    margin-bottom: 11px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-hd h3 { font-size: 13.5px; font-weight: 800; color: var(--ink-900); }
+  .matrix-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .matrix-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-500);
+    text-transform: uppercase;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .matrix-table td { padding: 8px; border-bottom: 1px solid #F1F5F9; font-weight: 700; }
+  .matrix-table tr.total-row td {
+    background: #F8FAFC;
+    font-weight: 900;
+    border-top: 1px solid var(--border-strong);
+    border-bottom: none;
+  }
+  .num-c { text-align: center !important; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+  .chip-paid { background: var(--paid-bg); color: var(--paid-fg); }
+  .chip-vouch { background: var(--vouch-bg); color: var(--vouch-fg); }
+  .chip-disc { background: var(--disc-bg); color: var(--disc-fg); }
+  .chip-ni { background: var(--ni-bg); color: var(--ni-fg); }
+
+  .sch-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5.5px 9px;
+    border-radius: 7px;
+    background: #F8FAFC;
+    margin-bottom: 5px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .sch-item.sch-total { background: var(--ink-900); color: #fff; font-weight: 800; margin-top: 7px; }
+
+  /* Separated Data Source Tabs (Online Applications vs Campus Visits) */
+  .source-tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .source-tablist {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 4px;
+    gap: 4px;
+    box-shadow: var(--shadow-sm);
+  }
+  .src-tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-700);
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all .15s ease;
+  }
+  .src-tab-btn.active {
+    background: var(--shu-red);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(227,6,19,.3);
+  }
+  .src-badge-num {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(15,23,42,.1);
+  }
+  .src-tab-btn.active .src-badge-num {
+    background: rgba(255,255,255,.22);
+    color: #fff;
+  }
+
+  /* Admin Action Bar */
+  .admin-actions-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--shu-red);
+    border-radius: var(--radius-md);
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-900);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .15s ease;
+  }
+  .btn:hover { background: #F8FAFC; }
+  .btn-red { background: var(--shu-red); color: #fff; border-color: var(--shu-red); }
+  .btn-red:hover { background: var(--shu-red-dark); }
+  .btn-dark { background: var(--ink-900); color: #fff; border-color: var(--ink-900); }
+  .btn-green { background: #15803D; color: #fff; border-color: #15803D; }
+  .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+
+  /* Filter Bar */
+  .filter-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    display: grid;
+    grid-template-columns: 2.2fr repeat(4, 1fr) auto;
+    gap: 8px;
+    box-shadow: var(--shadow-sm);
+  }
+  .filter-bar input, .filter-bar select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-900);
+    background: #fff;
+    outline: none;
+  }
+
+  /* Data Table Card */
+  .table-shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .table-header-strip {
+    padding: 11px 16px;
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .table-scroll { width: 100%; overflow-x: auto; }
+  table.crm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 1120px;
+  }
+  table.crm-table th {
+    background: var(--ink-900);
+    color: #F8FAFC;
+    text-align: left;
+    padding: 10px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+  }
+  table.crm-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(15,23,42,.09);
+    vertical-align: middle;
+  }
+  table.crm-table tbody tr { cursor: pointer; transition: background .12s ease; }
+
+  /* Full Row Color Mode */
+  body.full-row-colors tr.st-row-Paid td { background: var(--paid-row) !important; color: #052E16 !important; }
+  body.full-row-colors tr.st-row-Paid:hover td { background: #86EFAC !important; }
+
+  body.full-row-colors tr.st-row-Voucher td { background: var(--vouch-row) !important; color: #451A03 !important; }
+  body.full-row-colors tr.st-row-Voucher:hover td { background: #FCD34D !important; }
+
+  body.full-row-colors tr.st-row-Discussion td { background: var(--disc-row) !important; color: #082F49 !important; }
+  body.full-row-colors tr.st-row-Discussion:hover td { background: #7DD3FC !important; }
+
+  body.full-row-colors tr.st-row-NotInterested td { background: var(--ni-row) !important; color: #4C0519 !important; }
+  body.full-row-colors tr.st-row-NotInterested:hover td { background: #FDA4AF !important; }
+
+  /* Subtle Row Mode */
+  body.subtle-row-colors tr.st-row-Paid td:first-child { border-left: 4px solid #16A34A; }
+  body.subtle-row-colors tr.st-row-Voucher td:first-child { border-left: 4px solid #D97706; }
+  body.subtle-row-colors tr.st-row-Discussion td:first-child { border-left: 4px solid #0284C7; }
+  body.subtle-row-colors tr.st-row-NotInterested td:first-child { border-left: 4px solid #E11D48; }
+  body.subtle-row-colors table.crm-table tbody tr:hover td { background: #F8FAFC; }
+
+  .status-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .sp-Paid { background: #15803D; color: #fff; }
+  .sp-Voucher { background: #B45309; color: #fff; }
+  .sp-Discussion { background: #0369A1; color: #fff; }
+  .sp-NotInterested { background: #BE123C; color: #fff; }
+
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+  .tag-prog { background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; }
+  .tag-filled { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+  .tag-unfilled { background: rgba(255,255,255,.85); color: #334155; border: 1px solid rgba(15,23,42,.22); }
+  .tag-docs-ok { background: #15803D; color: #fff; }
+  .tag-docs-part { background: #D97706; color: #fff; }
+  .tag-docs-zero { background: rgba(255,255,255,.9); color: #0F172A; border: 1px solid rgba(15,23,42,.25); }
+  .last-chg-stamp { font-size: 10.5px; font-weight: 700; opacity: .88; display: block; margin-top: 2px; }
+
+  /* Slide-Over Candidate Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.55);
+    backdrop-filter: blur(2px);
+    display: none;
+    justify-content: flex-end;
+    z-index: 100;
+  }
+  .drawer-backdrop.open { display: flex; }
+  .drawer-panel {
+    width: 100%;
+    max-width: 520px;
+    height: 100%;
+    background: var(--surface);
+    box-shadow: var(--shadow-drawer);
+    display: flex;
+    flex-direction: column;
+    border-left: 4px solid var(--shu-red);
+  }
+  .drawer-head {
+    padding: 16px 20px;
+    background: var(--ink-900);
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .drawer-head h2 { font-size: 17px; font-weight: 800; }
+  .drawer-sub { font-size: 12px; color: #94A3B8; margin-top: 2px; }
+  .drawer-last-mod {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    color: #1E3A8A;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .drawer-tabs {
+    display: flex;
+    background: #F1F5F9;
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    gap: 6px;
+  }
+  .d-tab {
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-500);
+    border: none;
+    background: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+  }
+  .d-tab.active { color: var(--shu-red); border-bottom-color: var(--shu-red); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+  .drawer-foot {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    background: #F8FAFC;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.span-2 { grid-column: 1 / -1; }
+  .field label { font-size: 11.5px; font-weight: 700; color: var(--ink-700); }
+  .field input, .field select, .field textarea {
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink-900);
+    background: #fff;
+  }
+  .field input[readonly], .field textarea[readonly], .field select:disabled {
+    background: #F8FAFC;
+    color: var(--ink-700);
+  }
+  .app-filled-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #F0FDF4;
+    border: 1px solid #86EFAC;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #14532D;
+  }
+  .app-filled-box input[type="checkbox"] { width: 16px; height: 16px; accent-color: #15803D; }
+
+  .doc-progress-bar { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin: 8px 0 12px; }
+  .doc-progress-fill { height: 100%; background: #15803D; transition: width .2s ease; }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .check-row.done { background: #F0FDF4; border-color: #86EFAC; color: #14532D; }
+  .check-row.pend { background: #FFFBEB; border-color: #FDE68A; color: #78350F; }
+  .check-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+  .check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: #15803D; }
+
+  .wa-card { border: 1px solid #BBF7D0; background: #F0FDF4; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .wa-card h4 { font-size: 12.5px; color: #14532D; margin-bottom: 6px; }
+  .wa-preview {
+    background: #fff;
+    border: 1px solid #DCFCE7;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12px;
+    color: var(--ink-900);
+    white-space: pre-wrap;
+    margin-bottom: 8px;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 120;
+    padding: 14px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-card {
+    background: #fff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 420px;
+    border-top: 4px solid var(--shu-red);
+    box-shadow: 0 20px 45px rgba(0,0,0,.25);
+    overflow: hidden;
+  }
+  .modal-top { padding: 13px 16px; background: #F8FAFC; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-mid { padding: 16px; }
+  .modal-bot { padding: 11px 16px; background: #F8FAFC; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  body.locked-mode .admin-only { display: none !important; }
+
+  .mobile-cards { display: none; padding: 12px; flex-direction: column; gap: 10px; }
+  .mob-card { border-radius: 10px; padding: 12px; border: 1px solid rgba(15,23,42,.14); cursor: pointer; }
+  .mob-card.st-Paid { background: var(--paid-row); color: #052E16; }
+  .mob-card.st-Voucher { background: var(--vouch-row); color: #451A03; }
+  .mob-card.st-Discussion { background: var(--disc-row); color: #082F49; }
+  .mob-card.st-NotInterested { background: var(--ni-row); color: #4C0519; }
+
+  @media (max-width: 1150px) {
+    .kpi-deck { grid-template-columns: repeat(3, 1fr); }
+    .intel-grid { grid-template-columns: 1fr; }
+    .filter-bar { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 720px) {
+    .kpi-deck { grid-template-columns: repeat(2, 1fr); }
+    .filter-bar { grid-template-columns: 1fr; }
+    .table-scroll { display: none; }
+    .mobile-cards { display: flex; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  @page { size: A4 portrait; margin: 9mm 8mm; }
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #fff !important; padding: 0 !important; font-size: 9px !important; }
+    .no-print, .admin-only, .header-controls, .view-toggles, .source-tabs-bar, .filter-bar, .mobile-cards, .drawer-backdrop, .modal-overlay {
+      display: none !important;
+    }
+    .app-header { position: static !important; padding: 6px 10px !important; box-shadow: none !important; }
+    .main-wrap { max-width: 100% !important; margin: 8px 0 0 !important; padding: 0 !important; }
+    .semester-heading { font-size: 13px !important; }
+    .kpi-deck { grid-template-columns: repeat(6, 1fr) !important; gap: 6px !important; margin-bottom: 8px !important; }
+    .kpi-card { padding: 6px 8px !important; box-shadow: none !important; }
+    .kpi-number { font-size: 14px !important; }
+    .intel-grid { grid-template-columns: 1.65fr 1fr !important; gap: 8px !important; margin-bottom: 8px !important; break-inside: avoid; }
+    .panel-card { padding: 7px 9px !important; box-shadow: none !important; }
+    .table-scroll { display: block !important; overflow: visible !important; }
+    table.crm-table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; font-size: 7.8px !important; }
+    table.crm-table th, table.crm-table td { padding: 4px 4px !important; word-wrap: break-word; overflow-wrap: break-word; }
+    table.crm-table tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body class="locked-mode full-row-colors">
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand-cluster">
+      <div class="shu-emblem">SHU</div>
+      <div class="brand-titles">
+        <h1>SALIM HABIB UNIVERSITY &ndash; MBA WEEKEND PROGRAM</h1>
+        <span>Admissions Management Suite &bull; BBA (2.5), MBA (1.5 &amp; 2 Yrs)</span>
+      </div>
+    </div>
+
+    <div class="header-controls no-print">
+      <select id="semesterSelect" class="sem-pill-select" title="Switch Active Semester">
+        <option value="SPRING 2027" selected>SPRING 2027</option>
+        <option value="FALL 2027">FALL 2027</option>
+        <option value="SPRING 2028">SPRING 2028</option>
+      </select>
+
+      <button type="button" class="hdr-btn" id="printBtn" title="Print A4 Report">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span>Print A4</span>
+      </button>
+
+      <button type="button" class="hdr-btn primary-lock" id="authToggleBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span id="authBtnLabel">Unlock</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="main-wrap">
+  <!-- Subheader: Semester Heading Top-Left + View Style Switcher -->
+  <div class="sub-header-bar">
+    <div class="semester-heading-box">
+      <h2 class="semester-heading" id="semesterHeading">SPRING 2027</h2>
+      <span class="count-pill" id="countedAppsBadge">0 Counted Applications</span>
+    </div>
+    <div class="view-toggles no-print">
+      <button type="button" class="toggle-chip active" id="rowColorModeBtn">Row Style: Full Color</button>
+    </div>
+  </div>
+
+  <!-- Admin Sync Bar (Non-destructive merge only) -->
+  <div class="admin-sync-strip admin-only no-print">
+    <div style="display:flex; align-items:center; gap:8px; font-weight:700;">
+      <span class="status-dot warn" id="syncDot"></span>
+      <span id="syncText">Permanent Local Storage Active</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm" id="mergeMissingSeedBtn" title="Adds missing default records without overwriting any edited data">Merge Missing Seed Records</button>
+      <button type="button" class="btn btn-sm" id="refreshSheetBtn">Sync Pull</button>
+      <button type="button" class="btn btn-sm" id="configSheetBtn">Google Sheet URL</button>
+    </div>
+  </div>
+
+  <!-- KPI Cards (Counts Online Applications + Campus Visits that have Form Filled) -->
+  <section class="kpi-deck">
+    <div class="kpi-card" data-kpi-filter="ALL">
+      <div class="kpi-top">
+        <span class="kpi-title">Total Leads</span>
+        <span class="kpi-pill" style="background:#EFF6FF;color:#1D4ED8;">Counted</span>
+      </div>
+      <div class="kpi-number" id="kpiTotal">0</div>
+      <div class="kpi-foot" id="kpiSplit">Portal: 0 | Visit Filled: 0</div>
+    </div>
+
+    <div class="kpi-card" data-kpi-filter="Paid">
+      <div class="kpi-top">
+        <span class="kpi-title">Paid / Enrolled</span>
+        <span class="kpi-pill chip-paid" id="kpiConvRate">0%</span>
+      </div>
+      <div class="kpi-number" style="color:var(--paid-fg);" id="kpiPaid">0</div>
+      <div class="kpi-foot" id="kpiDocsComplete">Full Docs: 0 / 0 Paid</div>
+    </div>
+
+    <div class="kpi-card" data-kpi-filter="Voucher Sent">
+      <div class="kpi-top">
+        <span class="kpi-title">Voucher Sent</span>
+        <span class="kpi-pill chip-vouch">Pipeline</span>
+      </div>
+      <div class="kpi-number" style="color:var(--vouch-fg);" id="kpiVoucher">0</div>
+      <div class="kpi-foot" id="kpiVoucherSum">Voucher Sum: Rs. 0</div>
+    </div>
+
+    <div class="kpi-card" data-kpi-filter="Under Discussion">
+      <div class="kpi-top">
+        <span class="kpi-title">Under Discussion</span>
+        <span class="kpi-pill chip-disc">Active</span>
+      </div>
+      <div class="kpi-number" style="color:var(--disc-fg);" id="kpiDisc">0</div>
+      <div class="kpi-foot">Active Follow-ups</div>
+    </div>
+
+    <div class="kpi-card" data-kpi-filter="Not Interested">
+      <div class="kpi-top">
+        <span class="kpi-title">Not Interested</span>
+        <span class="kpi-pill chip-ni">Closed</span>
+      </div>
+      <div class="kpi-number" style="color:var(--ni-fg);" id="kpiNI">0</div>
+      <div class="kpi-foot">Closed / Declined</div>
+    </div>
+
+    <div class="kpi-card" data-kpi-filter="Paid">
+      <div class="kpi-top">
+        <span class="kpi-title">Amount Received</span>
+        <span class="kpi-pill" style="background:#F3E8FF;color:#6D28D9;">PKR</span>
+      </div>
+      <div class="kpi-number" style="color:#6D28D9;font-size:20px;" id="kpiRevenue">Rs. 0</div>
+      <div class="kpi-foot">Semester Fee Collected</div>
+    </div>
+  </section>
+
+  <!-- Matrix & Scholarships -->
+  <section class="intel-grid">
+    <div class="panel-card">
+      <div class="panel-hd">
+        <h3>Program-Wise Status Matrix (Counted Applications Only)</h3>
+        <span class="chip chip-disc" id="matrixSemChip">SPRING 2027</span>
+      </div>
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Program</th>
+            <th class="num-c">Applications</th>
+            <th class="num-c">Paid</th>
+            <th class="num-c">Voucher Sent</th>
+            <th class="num-c">Under Discussion</th>
+            <th class="num-c">Not Interested</th>
+          </tr>
+        </thead>
+        <tbody id="matrixTbody"></tbody>
+      </table>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-hd">
+        <h3>Scholarship / Discount Summary</h3>
+        <span class="chip chip-paid">Students</span>
+      </div>
+      <div id="scholarshipBody"></div>
+    </div>
+  </section>
+
+  <!-- Separated Data Source Tabs: Online Applications vs Campus Visits -->
+  <section class="source-tabs-bar no-print">
+    <div class="source-tablist" role="tablist">
+      <button type="button" class="src-tab-btn active" data-source-tab="ONLINE">
+        <span>Online Applications</span>
+        <span class="src-badge-num" id="tabOnlineCount">0</span>
+      </button>
+      <button type="button" class="src-tab-btn" data-source-tab="VISIT">
+        <span>Campus Visits</span>
+        <span class="src-badge-num" id="tabVisitCount">0</span>
+      </button>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--ink-500);" id="sourceRuleNote">
+      Showing Online Applications (Counted in KPIs &amp; Matrix)
+    </div>
+  </section>
+
+  <!-- Admin Action Toolbar -->
+  <section class="admin-actions-bar admin-only no-print">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <label class="btn btn-red" style="cursor:pointer;">
+        <span>+ Import Portal CSV / Excel</span>
+        <input type="file" id="portalImportInput" accept=".csv,.xlsx,.xls" style="display:none;">
+      </label>
+      <button type="button" class="btn btn-dark" id="newVisitBtn">+ Add Campus Visit</button>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-green btn-sm" id="exportXlsxBtn">Export Current Tab Excel</button>
+      <button type="button" class="btn btn-sm" id="pushCloudBtn">Push All to Google Sheet</button>
+    </div>
+  </section>
+
+  <!-- Search & Filters -->
+  <section class="filter-bar no-print">
+    <input type="text" id="qSearch" placeholder="Search Name, ID, Mobile, Remarks...">
+    <select id="fProgram">
+      <option value="ALL">All Programs</option>
+      <option value="MBA 1.5">MBA 1.5</option>
+      <option value="MBA 2">MBA 2</option>
+      <option value="BBA 2.5">BBA 2.5</option>
+    </select>
+    <select id="fStatus">
+      <option value="ALL">All Statuses</option>
+      <option value="Paid">Paid</option>
+      <option value="Voucher Sent">Voucher Sent</option>
+      <option value="Under Discussion">Under Discussion</option>
+      <option value="Not Interested">Not Interested</option>
+    </select>
+    <select id="fScholarship">
+      <option value="ALL">All Scholarships</option>
+      <option value="Financial Assistance 25%">Financial Assistance 25%</option>
+      <option value="Employee Discount 50%">Employee Discount 50%</option>
+      <option value="SHU Alumni 50%">SHU Alumni 50%</option>
+      <option value="Financial Assistance 50%">Financial Assistance 50%</option>
+      <option value="No Scholarship">No Scholarship</option>
+      <option value="Sibling Discount 25%">Sibling Discount 25%</option>
+    </select>
+    <select id="fDocs">
+      <option value="ALL">All Docs</option>
+      <option value="COMPLETE">Docs 12/12</option>
+      <option value="PENDING">Docs Pending</option>
+      <option value="HAS_REMARKS">Docs With Notes</option>
+    </select>
+    <button type="button" class="btn btn-sm" id="clearFiltersBtn">Reset</button>
+  </section>
+
+  <!-- Separate Roster Table -->
+  <section class="table-shell">
+    <div class="table-header-strip">
+      <div>
+        <strong id="activeSectionTitle">Online Applications</strong> &mdash; Showing <strong id="visCount">0</strong> of <strong id="totCount">0</strong> records
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table class="crm-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ID / Visit</th>
+            <th>Student Name</th>
+            <th>Program</th>
+            <th>Mobile</th>
+            <th>Status</th>
+            <th>Remarks &amp; Last Change</th>
+            <th>Docs</th>
+            <th>Scholarship</th>
+            <th>Paid (Rs.)</th>
+          </tr>
+        </thead>
+        <tbody id="rosterTbody"></tbody>
+      </table>
+    </div>
+
+    <div class="mobile-cards" id="mobileRoster"></div>
+  </section>
+</main>
+
+<!-- Slide-Over Candidate Drawer -->
+<div class="drawer-backdrop" id="candidateDrawerBackdrop">
+  <aside class="drawer-panel">
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawerName">Candidate Profile</h2>
+        <div class="drawer-sub" id="drawerMeta">SPRING 2027 &bull; MBA 2</div>
+      </div>
+      <button type="button" id="closeDrawerBtn" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;line-height:1;">&times;</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button type="button" class="d-tab active" data-dtab="profile">1. Profile &amp; Fee</button>
+      <button type="button" class="d-tab" data-dtab="docs">2. Documents (<span id="drawerDocsCount">0/12</span>)</button>
+      <button type="button" class="d-tab" data-dtab="whatsapp">3. WhatsApp</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-last-mod" id="drawerLastModified">Last Change: Not recorded yet</div>
+
+      <!-- Tab 1: Profile & Fee -->
+      <div id="dtab-profile">
+        <div class="form-grid">
+          <div class="field">
+            <label>Semester</label>
+            <select id="d_semester">
+              <option value="SPRING 2027">SPRING 2027</option>
+              <option value="FALL 2027">FALL 2027</option>
+              <option value="SPRING 2028">SPRING 2028</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Record Category</label>
+            <select id="d_source">
+              <option value="Campus Visit">Campus Visit</option>
+              <option value="Online Portal">Online Portal</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <div class="app-filled-box">
+              <input type="checkbox" id="d_appFilled">
+              <label for="d_appFilled" style="cursor:pointer;margin:0;">Application Form Filled (Counts in Total Leads, KPIs &amp; Matrix)</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>Application / Visit ID</label>
+            <input type="text" id="d_appId" placeholder="e.g. 47316 or Visit #22">
+          </div>
+          <div class="field">
+            <label>Program</label>
+            <select id="d_program">
+              <option value="MBA 1.5">MBA 1.5</option>
+              <option value="MBA 2">MBA 2</option>
+              <option value="BBA 2.5">BBA 2.5</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label>Student Full Name *</label>
+            <input type="text" id="d_fullName" required>
+          </div>
+          <div class="field">
+            <label>Mobile Number</label>
+            <input type="text" id="d_mobile" placeholder="03XXXXXXXXX">
+          </div>
+          <div class="field">
+            <label>Father Name</label>
+            <input type="text" id="d_fatherName">
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="d_stage">
+              <option value="Under Discussion">Under Discussion</option>
+              <option value="Voucher Sent">Voucher Sent</option>
+              <option value="Paid">Paid</option>
+              <option value="Not Interested">Not Interested</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Scholarship / Discount</label>
+            <select id="d_scholarship">
+              <option value="">-- None / Unassigned --</option>
+              <option value="Financial Assistance 25%">Financial Assistance 25%</option>
+              <option value="Employee Discount 50%">Employee Discount 50%</option>
+              <option value="SHU Alumni 50%">SHU Alumni 50%</option>
+              <option value="Financial Assistance 50%">Financial Assistance 50%</option>
+              <option value="No Scholarship">No Scholarship</option>
+              <option value="Sibling Discount 25%">Sibling Discount 25%</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Voucher Amount (Rs.)</label>
+            <input type="number" id="d_voucherAmt" min="0">
+          </div>
+          <div class="field">
+            <label>Fee Paid Amount (Rs.)</label>
+            <input type="number" id="d_paidAmt" min="0">
+          </div>
+          <div class="field">
+            <label>Email Address</label>
+            <input type="email" id="d_email">
+          </div>
+          <div class="field span-2">
+            <label>Remarks</label>
+            <textarea id="d_remarks" rows="3"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Documents Checklist & Document Remarks -->
+      <div id="dtab-docs" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;">
+          <span id="drawerDocsSummary">Submitted: 0 / 12</span>
+          <span id="drawerDocsPct" style="color:#15803D;">0% Complete</span>
+        </div>
+        <div class="doc-progress-bar">
+          <div class="doc-progress-fill" id="drawerDocsBar" style="width:0%;"></div>
+        </div>
+        <div id="drawerChecklist"></div>
+        <div class="field" style="margin-top:12px;">
+          <label for="d_docsRemarks">Document Remarks (Shown only inside this drawer)</label>
+          <textarea id="d_docsRemarks" rows="3" placeholder="Write document remarks here..."></textarea>
+        </div>
+      </div>
+
+      <!-- Tab 3: WhatsApp Drafts -->
+      <div id="dtab-whatsapp" style="display:none;">
+        <div class="wa-card">
+          <h4>Admission Follow-Up Message</h4>
+          <div class="wa-preview" id="waMsgFollowup"></div>
+          <button type="button" class="btn btn-green btn-sm" data-wa-send="waMsgFollowup">Send on WhatsApp</button>
+        </div>
+        <div class="wa-card">
+          <h4>Fee Voucher Reminder</h4>
+          <div class="wa-preview" id="waMsgVoucher"></div>
+          <button type="button" class="btn btn-green btn-sm" data-wa-send="waMsgVoucher">Send on WhatsApp</button>
+        </div>
+        <div class="wa-card">
+          <h4>Pending Documents Reminder</h4>
+          <div class="wa-preview" id="waMsgDocs"></div>
+          <button type="button" class="btn btn-green btn-sm" data-wa-send="waMsgDocs">Send on WhatsApp</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <button type="button" class="btn btn-sm admin-only" id="drawerDeleteBtn" style="color:#BE123C;border-color:#FECDD3;">Delete</button>
+      <div style="display:flex; gap:8px; margin-left:auto;">
+        <button type="button" class="btn btn-sm" id="drawerCancelBtn">Close</button>
+        <button type="button" class="btn btn-red btn-sm admin-only" id="drawerSaveBtn">Save Changes</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- PIN Modal -->
+<div class="modal-overlay" id="pinOverlay">
+  <div class="modal-card">
+    <div class="modal-top">
+      <strong style="font-size:14px;">Admin Security Unlock</strong>
+      <button type="button" id="closePinBtn" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-mid">
+      <div class="field">
+        <label for="pinField">Enter Admin PIN</label>
+        <input type="password" id="pinField" placeholder="Enter PIN">
+        <span id="pinErr" style="display:none;color:#BE123C;font-size:12px;font-weight:700;margin-top:4px;">Incorrect PIN.</span>
+      </div>
+    </div>
+    <div class="modal-bot">
+      <button type="button" class="btn btn-sm" id="cancelPinBtn">Cancel</button>
+      <button type="button" class="btn btn-red btn-sm" id="submitPinBtn">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet Config Modal -->
+<div class="modal-overlay" id="sheetOverlay">
+  <div class="modal-card" style="max-width:500px;">
+    <div class="modal-top">
+      <strong style="font-size:14px;">Google Sheet Sync Copy URL</strong>
+      <button type="button" id="closeSheetBtn" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
+    </div>
+    <div class="modal-mid">
+      <div class="field">
+        <label for="sheetUrlField">Apps Script Web App URL</label>
+        <input type="url" id="sheetUrlField" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+    </div>
+    <div class="modal-bot">
+      <button type="button" class="btn btn-sm" id="cancelSheetBtn">Close</button>
+      <button type="button" class="btn btn-red btn-sm" id="saveSheetBtn">Save &amp; Sync</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const ADMIN_PIN = "12345$";
+  const DEFAULT_SEMESTER = "SPRING 2027";
+  const STORAGE_KEY = "shu_admissions_crm_v5";
+  const LEGACY_KEYS = ["shu_admissions_crm_v4", "shu_admissions_crm_v3"];
+  const INITIALIZED_KEY = "shu_admissions_v5_initialized";
+  const URL_KEY = "shu_admissions_copy_script_url";
+  const SEM_KEY = "shu_admissions_active_semester";
+
+  const PROGRAMS = ["MBA 1.5", "MBA 2", "BBA 2.5"];
+  const SCHOLARSHIPS = [
+    "Financial Assistance 25%",
+    "Employee Discount 50%",
+    "SHU Alumni 50%",
+    "Financial Assistance 50%",
+    "No Scholarship",
+    "Sibling Discount 25%"
+  ];
+
+  const REQUIRED_DOCS = [
+    "Admission & Offer Letter",
+    "Acceptance Form",
+    "Student CNIC",
+    "Father's CNIC",
+    "Paid Fee Receipt",
+    "SSC Mark Sheet - Copy",
+    "SSC Certificate - Copy",
+    "HSC Mark Sheet - Copy",
+    "HSC Certificate - Copy",
+    "Graduate Mark Sheet/Transcript - Original + Copy (HEC Verified)",
+    "Graduate Degree Certificate - Copy (HEC Verified)",
+    "Passport Size Photographs (02)"
+  ];
+
+  const SEED_RECORDS = [
+    {"Record_ID":"VISIT-2027-001","Semester":"SPRING 2027","Application_ID":"Visit #1","Full_Name":"Hoor Anwar","Father_Name":"","Mobile_Num":"03482388636","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"So I have taking admission in nearest university","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-002","Semester":"SPRING 2027","Application_ID":"Visit #2","Full_Name":"Ishmal","Father_Name":"","Mobile_Num":"","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"NI","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-003","Semester":"SPRING 2027","Application_ID":"Visit #3","Full_Name":"Sana","Father_Name":"","Mobile_Num":"","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"NI","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-004","Semester":"SPRING 2027","Application_ID":"Visit #4","Full_Name":"Maham","Father_Name":"","Mobile_Num":"","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"NI","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-005","Semester":"SPRING 2027","Application_ID":"Visit #5","Full_Name":"Hifza","Father_Name":"","Mobile_Num":"","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"NI","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-006","Semester":"SPRING 2027","Application_ID":"Visit #6","Full_Name":"Shabana","Father_Name":"","Mobile_Num":"03162406847","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"result pending","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-007","Semester":"SPRING 2027","Application_ID":"Visit #7","Full_Name":"Rubab","Father_Name":"","Mobile_Num":"03193590684","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"result pending","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-008","Semester":"SPRING 2027","Application_ID":"Visit #8","Full_Name":"Hamza","Father_Name":"","Mobile_Num":"03423054656","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"will decide","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-009","Semester":"SPRING 2027","Application_ID":"Visit #9","Full_Name":"Bisma","Father_Name":"","Mobile_Num":"03282496263","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"will decide","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-010","Semester":"SPRING 2027","Application_ID":"Visit #10","Full_Name":"Kinza Siddiqui","Father_Name":"","Mobile_Num":"03342493010","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"will decide | Application form filled (#47283)","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Application form filled"},
+    {"Record_ID":"VISIT-2027-011","Semester":"SPRING 2027","Application_ID":"Visit #11","Full_Name":"Malaika","Father_Name":"","Mobile_Num":"03343288411","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"in last semester BBA","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-012","Semester":"SPRING 2027","Application_ID":"Visit #12","Full_Name":"Waheed Iqbal","Father_Name":"","Mobile_Num":"03492036574","Email_Address":"","Program":"MBA 2","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"will inform in a week","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-013","Semester":"SPRING 2027","Application_ID":"Visit #13","Full_Name":"Huzaifa","Father_Name":"","Mobile_Num":"03472920078","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"will inform in a week","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-014","Semester":"SPRING 2027","Application_ID":"Visit #14","Full_Name":"Soofia","Father_Name":"","Mobile_Num":"03030292601","Email_Address":"","Program":"MBA 2","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"from indus hospital job timing issue + financial issue , visit on 12 dec 3 pm to discuss","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-015","Semester":"SPRING 2027","Application_ID":"Visit #15","Full_Name":"Dua","Father_Name":"","Mobile_Num":"03232514424","Email_Address":"","Program":"MBA 2","Lead_Source":"Campus Visit","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"will come on 13 dec | Application form filled (#47190)","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Application form filled"},
+    {"Record_ID":"VISIT-2027-016","Semester":"SPRING 2027","Application_ID":"Visit #16","Full_Name":"Saba","Father_Name":"","Mobile_Num":"03243452608","Email_Address":"","Program":"MBA 2","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"test done","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-017","Semester":"SPRING 2027","Application_ID":"Visit #17","Full_Name":"Muhammad Zaid","Father_Name":"","Mobile_Num":"03182694361","Email_Address":"","Program":"MBA 2","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Pharmacy dewan 3.3 / will after the final exam of pharmacy","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-018","Semester":"SPRING 2027","Application_ID":"Visit #18","Full_Name":"Urwa","Father_Name":"","Mobile_Num":"03172999528","Email_Address":"","Program":"MBA 2","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Pharmacy dewan 3.3 / will after the final exam of pharmacy","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-019","Semester":"SPRING 2027","Application_ID":"Visit #19","Full_Name":"Umer Bin Imran","Father_Name":"","Mobile_Num":"03359768982","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"In last semester bba 2.5","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-020","Semester":"SPRING 2027","Application_ID":"Visit #20","Full_Name":"Sunaina","Father_Name":"","Mobile_Num":"03182708391","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Campus Visit","Application_Filled":false,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"BBA from ILMA 2.9 / joined ilma","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"VISIT-2027-021","Semester":"SPRING 2027","Application_ID":"Visit #21","Full_Name":"Kanza","Father_Name":"","Mobile_Num":"03155502808","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Campus Visit","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Adc waiting for result but not sure for 50% | Application form filled (#47283)","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Application form filled"},
+    {"Record_ID":"PORTAL-2027-46253","Semester":"SPRING 2027","Application_ID":"46253","Full_Name":"Shah Noor","Father_Name":"","Mobile_Num":"03327970684","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"154072","Fee_Paid_Amount":"","Remarks":"Application form filled | voucher sent 154,072 / will pay in mid of dec","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46230","Semester":"SPRING 2027","Application_ID":"46230","Full_Name":"Umer Altaf Khan","Father_Name":"","Mobile_Num":"03353534989","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"70000","Fee_Paid_Amount":"","Remarks":"Application form filled | voucher sent 70000 till 10 Dec","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46448","Semester":"SPRING 2027","Application_ID":"46448","Full_Name":"Salma Ali","Father_Name":"","Mobile_Num":"03232019305","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | come 23 oct 10 am for test / NI","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46614","Semester":"SPRING 2027","Application_ID":"46614","Full_Name":"Muhammad Ahad","Father_Name":"","Mobile_Num":"03255322723","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"131746","Fee_Paid_Amount":"","Remarks":"Application form filled | Voucher sent 131,746 till 11 nov / waiting for iobm result on 23 dec","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46613","Semester":"SPRING 2027","Application_ID":"46613","Full_Name":"Abdul Rehman","Father_Name":"","Mobile_Num":"03308714577","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"131746","Fee_Paid_Amount":"","Remarks":"Application form filled | Voucher sent 131,746 till 11 nov / waiting for iobm result on 23 dec","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46626","Semester":"SPRING 2027","Application_ID":"46626","Full_Name":"Syeda Fatima","Father_Name":"","Mobile_Num":"03062961940","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | will visit after 15 nov","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46697","Semester":"SPRING 2027","Application_ID":"46697","Full_Name":"Raja Moin Khan","Father_Name":"","Mobile_Num":"03172936374","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | details shared will decide soon","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46761","Semester":"SPRING 2027","Application_ID":"46761","Full_Name":"Ali Wazir Ali Nindwani","Father_Name":"","Mobile_Num":"03332212557","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | want to mba afer bcom","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-41064","Semester":"SPRING 2027","Application_ID":"41064","Full_Name":"Rumaisa Jamil","Father_Name":"","Mobile_Num":"03354954436","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | sent voucher she needs 100% scholarship waiting for result in last semester","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46791","Semester":"SPRING 2027","Application_ID":"46791","Full_Name":"Afzal Mirza","Father_Name":"","Mobile_Num":"03330225650","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | will come for test on sat 14 Nov","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46790","Semester":"SPRING 2027","Application_ID":"46790","Full_Name":"Aijaz Ali","Father_Name":"","Mobile_Num":"03123244716","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | details shared NR","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46861","Semester":"SPRING 2027","Application_ID":"46861","Full_Name":"Zunair Khuwaja","Father_Name":"","Mobile_Num":"03352521280","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | Deatisl shared","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46978","Semester":"SPRING 2027","Application_ID":"46978","Full_Name":"Hunzila Gulzar","Father_Name":"","Mobile_Num":"03341374998","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | Deatisl shared","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46968","Semester":"SPRING 2027","Application_ID":"46968","Full_Name":"Arbaz Arbaz Hussain","Father_Name":"","Mobile_Num":"03142221261","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"154072","Fee_Paid_Amount":"","Remarks":"Application form filled | 154,072 till 30 nov / NR","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46919","Semester":"SPRING 2027","Application_ID":"46919","Full_Name":"Malaika Asghar","Father_Name":"","Mobile_Num":"03453218855","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | final exam on 20 feb","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-46996","Semester":"SPRING 2027","Application_ID":"46996","Full_Name":"Tariq Amin","Father_Name":"","Mobile_Num":"03152630831","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"35000","Fee_Paid_Amount":"","Remarks":"Application form filled | 35000 till 15 dec","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47190","Semester":"SPRING 2027","Application_ID":"47190","Full_Name":"Dua Gulzar","Father_Name":"","Mobile_Num":"03232514424","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | come for test saturday 12 dec","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47189","Semester":"SPRING 2027","Application_ID":"47189","Full_Name":"Qandeel Ahmed","Father_Name":"","Mobile_Num":"03212282238","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | come for test 13 dec at10 am","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47158","Semester":"SPRING 2027","Application_ID":"47158","Full_Name":"Saba Javed Hussain","Father_Name":"","Mobile_Num":"03295452537","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"154072","Fee_Paid_Amount":"","Remarks":"Application form filled | sent voucher 12 dec 154072","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47146","Semester":"SPRING 2027","Application_ID":"47146","Full_Name":"Faryal Naveed","Father_Name":"","Mobile_Num":"03460876839","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"131746","Fee_Paid_Amount":"","Remarks":"Application form filled | sent voucher 12 dec 131,746","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47138","Semester":"SPRING 2027","Application_ID":"47138","Full_Name":"Adnan Akhtar","Father_Name":"","Mobile_Num":"03014994185","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | deatials sahared / NR","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47110","Semester":"SPRING 2027","Application_ID":"47110","Full_Name":"Ali Jabbar","Father_Name":"","Mobile_Num":"03336407310","Email_Address":"","Program":"MBA 1.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"131746","Fee_Paid_Amount":"","Remarks":"Application form filled | sent voucher 12 dec 131,746","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47103","Semester":"SPRING 2027","Application_ID":"47103","Full_Name":"Muhammad Kaab","Father_Name":"","Mobile_Num":"03212021448","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | not eligible 45 % in ADC","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47091","Semester":"SPRING 2027","Application_ID":"47091","Full_Name":"Rahmatullah Rajper","Father_Name":"","Mobile_Num":"03033719138","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | deatials sahared / NR","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47089","Semester":"SPRING 2027","Application_ID":"47089","Full_Name":"Muhammad Umar Farooq","Father_Name":"","Mobile_Num":"03014984168","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Not Interested","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | live in lahore unable to come karachi","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47030","Semester":"SPRING 2027","Application_ID":"47030","Full_Name":"Muhammad Waseem","Father_Name":"","Mobile_Num":"03153575545","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Voucher Sent","Scholarship":"","Voucher_Amount":"154072","Fee_Paid_Amount":"","Remarks":"Application form filled | Voucher sent 09 dec 154072","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47256","Semester":"SPRING 2027","Application_ID":"47256","Full_Name":"Muhammad Ubaid Azad","Father_Name":"","Mobile_Num":"03172488934","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | come for test saturday 12 dec 4pm","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47224","Semester":"SPRING 2027","Application_ID":"47224","Full_Name":"Muhammad Ammar Tariq Memon","Father_Name":"","Mobile_Num":"03332353002","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | deatials sahared / NR","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47283","Semester":"SPRING 2027","Application_ID":"47283","Full_Name":"Kinza Siddiqui","Father_Name":"","Mobile_Num":"03155502808","Email_Address":"","Program":"BBA 2.5","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | come on 12 dec sat 4 pm for test","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"},
+    {"Record_ID":"PORTAL-2027-47316","Semester":"SPRING 2027","Application_ID":"47316","Full_Name":"Gulzar Haider","Father_Name":"","Mobile_Num":"03024490492","Email_Address":"","Program":"MBA 2","Lead_Source":"Online Portal","Application_Filled":true,"Stage":"Under Discussion","Scholarship":"","Voucher_Amount":"","Fee_Paid_Amount":"","Remarks":"Application form filled | deatials sahared / NR","Documents":{},"Documents_Remarks":"","Last_Modified":"09/12/2026, 12:00:00 PM","Last_Change_Summary":"Initial record"}
+  ];
+
+  let records = [];
+  let isAdmin = false;
+  let activeSemester = DEFAULT_SEMESTER;
+  let activeSourceTab = "ONLINE"; // "ONLINE" | "VISIT"
+  let activeDrawerId = null;
+  let drawerDraftDocs = {};
+  let fullRowMode = true;
+
+  function nowStamp() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const day = pad(d.getDate());
+    const mon = pad(d.getMonth() + 1);
+    const yr = d.getFullYear();
+    let hr = d.getHours();
+    const ampm = hr >= 12 ? "PM" : "AM";
+    hr = hr % 12 || 12;
+    const min = pad(d.getMinutes());
+    const sec = pad(d.getSeconds());
+    return `${day}/${mon}/${yr}, ${pad(hr)}:${min}:${sec} ${ampm}`;
+  }
+
+  function esc(s) {
+    return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function fmtNum(n) { return (Number(n) || 0).toLocaleString("en-PK"); }
+  function normProg(v) {
+    const s = String(v || "").toLowerCase();
+    if (s.includes("1.5")) return "MBA 1.5";
+    if (s.includes("bba")) return "BBA 2.5";
+    return "MBA 2";
+  }
+  function normStatus(v) {
+    const s = String(v || "").toLowerCase();
+    if (s.includes("paid") || s.includes("enrolled")) return "Paid";
+    if (s.includes("voucher")) return "Voucher Sent";
+    if (s.includes("not interested") || s.includes("declined")) return "Not Interested";
+    return "Under Discussion";
+  }
+  function normSource(r) {
+    const s = String((r && r.Lead_Source) || "").trim().toLowerCase();
+    if (s.includes("portal") || s.includes("online")) return "Online Portal";
+    return "Campus Visit";
+  }
+  function isAppFilled(r) {
+    if (!r) return false;
+    if (normSource(r) === "Online Portal") return true;
+    if (typeof r.Application_Filled === "boolean") return r.Application_Filled;
+    return /application form filled/i.test(r.Remarks || "");
+  }
+  function isCountedInSummary(r) {
+    return normSource(r) === "Online Portal" || isAppFilled(r);
+  }
+  function normMobile(raw) {
+    let d = String(raw || "").replace(/[^0-9]/g, "");
+    if (d.startsWith("92") && d.length === 12) d = "0" + d.slice(2);
+    else if (d.length === 10 && d.startsWith("3")) d = "0" + d;
+    return d;
+  }
+  function getDocsStats(r) {
+    const m = (r && typeof r.Documents === "object" && r.Documents) ? r.Documents : {};
+    let done = 0;
+    REQUIRED_DOCS.forEach(d => { if (m[d]) done++; });
+    return { done, total: REQUIRED_DOCS.length, pct: Math.round((done / REQUIRED_DOCS.length) * 100) };
+  }
+
+  function normalizeRecord(r) {
+    let docs = {};
+    if (r && typeof r.Documents === "object" && r.Documents) docs = Object.assign({}, r.Documents);
+    else if (r && typeof r.Documents_JSON === "string" && r.Documents_JSON.trim()) {
+      try { docs = JSON.parse(r.Documents_JSON) || {}; } catch (e) { docs = {}; }
+    }
+    const src = normSource(r);
+    const filled = (src === "Online Portal") ? true : ((typeof r.Application_Filled === "boolean") ? r.Application_Filled : /application form filled/i.test((r && r.Remarks) || ""));
+    return Object.assign({}, r, {
+      Semester: (r && r.Semester) ? String(r.Semester).trim().toUpperCase() : DEFAULT_SEMESTER,
+      Program: normProg(r && r.Program),
+      Lead_Source: src,
+      Application_Filled: filled,
+      Stage: normStatus(r && r.Stage),
+      Scholarship: (r && r.Scholarship) ? String(r.Scholarship) : "",
+      Documents: docs,
+      Documents_Remarks: (r && r.Documents_Remarks) ? String(r.Documents_Remarks) : "",
+      Last_Modified: (r && r.Last_Modified) ? String(r.Last_Modified) : "",
+      Last_Change_Summary: (r && r.Last_Change_Summary) ? String(r.Last_Change_Summary) : ""
+    });
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch (e) {}
+  }
+
+  function loadData() {
+    try {
+      const savedSem = localStorage.getItem(SEM_KEY);
+      if (savedSem) {
+        activeSemester = savedSem;
+        document.getElementById("semesterSelect").value = savedSem;
+      }
+
+      const currentRaw = localStorage.getItem(STORAGE_KEY);
+      if (currentRaw) {
+        const parsed = JSON.parse(currentRaw);
+        if (Array.isArray(parsed)) {
+          records = parsed.map(normalizeRecord);
+          return;
+        }
+      }
+
+      // Migrate v4/v3 if present without losing edits
+      for (const k of LEGACY_KEYS) {
+        const oldRaw = localStorage.getItem(k);
+        if (oldRaw) {
+          const oldArr = JSON.parse(oldRaw);
+          if (Array.isArray(oldArr) && oldArr.length) {
+            records = oldArr.map(normalizeRecord);
+            saveLocal();
+            localStorage.setItem(INITIALIZED_KEY, "true");
+            return;
+          }
+        }
+      }
+
+      if (localStorage.getItem(INITIALIZED_KEY) !== "true") {
+        records = SEED_RECORDS.map(normalizeRecord);
+        saveLocal();
+        localStorage.setItem(INITIALIZED_KEY, "true");
+      } else {
+        records = [];
+      }
+    } catch (e) {
+      records = SEED_RECORDS.map(normalizeRecord);
+    }
+  }
+
+  // Non-destructive merge: adds only missing Record_IDs, never overwrites existing user changes
+  function mergeMissingSeed() {
+    let addedCount = 0;
+    const existingIds = new Set(records.map(r => r.Record_ID));
+    SEED_RECORDS.forEach(seed => {
+      if (!existingIds.has(seed.Record_ID)) {
+        records.push(normalizeRecord(Object.assign({}, seed, { Semester: activeSemester })));
+        existingIds.add(seed.Record_ID);
+        addedCount++;
+      }
+    });
+    if (addedCount > 0) {
+      pushCloud(false);
+      alert(`${addedCount} missing seed record(s) added. All your existing edits & remarks remain untouched.`);
+    } else {
+      alert("No missing seed records to add. All your existing edits & remarks are completely safe.");
+    }
+  }
+
+  async function pullCloud() {
+    loadData();
+    renderAll();
+    const url = localStorage.getItem(URL_KEY) || "";
+    if (!url) {
+      setSyncStatus(`Permanent Local Storage (${records.length} total records)`, false);
+      return;
+    }
+    setSyncStatus("Syncing with Google Sheet...", true);
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      const data = await res.json();
+      if (data && data.status === "success" && Array.isArray(data.records) && data.records.length) {
+        // Merge cloud records without wiping local newer changes
+        const localById = new Map(records.map(r => [r.Record_ID, r]));
+        data.records.map(normalizeRecord).forEach(cr => {
+          if (!localById.has(cr.Record_ID)) {
+            localById.set(cr.Record_ID, cr);
+          }
+        });
+        records = Array.from(localById.values());
+        saveLocal();
+        renderAll();
+        setSyncStatus(`Synced (${records.length} records)`, true);
+      }
+    } catch (e) {
+      setSyncStatus(`Local Storage Active (${records.length} records)`, false);
+    }
+  }
+
+  async function pushCloud(manual) {
+    saveLocal();
+    renderAll();
+    const url = localStorage.getItem(URL_KEY) || "";
+    if (!url) {
+      if (manual) alert("Saved permanently in local storage.");
+      return;
+    }
+    setSyncStatus("Saving to Google Sheet...", true);
+    try {
+      const payload = records.map(r => {
+        const ds = getDocsStats(r);
+        return Object.assign({}, r, {
+          Documents: ds.done + "/" + ds.total,
+          Documents_JSON: JSON.stringify(r.Documents || {}),
+          Documents_Remarks: r.Documents_Remarks || ""
+        });
+      });
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "sync_all", pin: ADMIN_PIN, records: payload })
+      });
+      const data = await res.json();
+      if (data && data.status === "success") {
+        setSyncStatus(`Synced to Cloud (${records.length} records)`, true);
+        if (manual) alert("All records saved & synced!");
+      }
+    } catch (e) {
+      setSyncStatus(`Saved locally (${records.length} records)`, false);
+    }
+  }
+
+  function setSyncStatus(txt, ok) {
+    document.getElementById("syncText").textContent = txt;
+    document.getElementById("syncDot").classList.toggle("warn", !ok);
+  }
+
+  function applyAuthUI() {
+    const btn = document.getElementById("authToggleBtn");
+    const lbl = document.getElementById("authBtnLabel");
+    if (isAdmin) {
+      document.body.classList.remove("locked-mode");
+      btn.className = "hdr-btn unlocked-state";
+      lbl.textContent = "Lock";
+    } else {
+      document.body.classList.add("locked-mode");
+      btn.className = "hdr-btn primary-lock";
+      lbl.textContent = "Unlock";
+    }
+    renderAll();
+  }
+
+  function getSemRecords() {
+    return records.filter(r => (r.Semester || DEFAULT_SEMESTER) === activeSemester);
+  }
+
+  // Only records that are counted in KPIs & Matrix (Online Applications + Campus Visits with Form Filled)
+  function getCountedApplications(semList) {
+    const counted = semList.filter(r => isCountedInSummary(r));
+    const seen = new Set();
+    const unique = [];
+    counted.forEach(r => {
+      const mob = normMobile(r.Mobile_Num);
+      const fname = String(r.Full_Name || "").trim().toLowerCase().split(/\s+/)[0] || "";
+      const appId = String(r.Application_ID || "").trim().toLowerCase();
+      const key = mob ? (mob + "_" + fname) : (appId ? ("app_" + appId) : ("rec_" + r.Record_ID));
+      if (seen.has(key)) {
+        if (normStatus(r.Stage) === "Paid") {
+          const ex = unique.find(u => {
+            const um = normMobile(u.Mobile_Num);
+            const uf = String(u.Full_Name || "").trim().toLowerCase().split(/\s+/)[0] || "";
+            const ua = String(u.Application_ID || "").trim().toLowerCase();
+            return (um ? (um + "_" + uf) : (ua ? ("app_" + ua) : ("rec_" + u.Record_ID))) === key;
+          });
+          if (ex) ex.Stage = "Paid";
+        }
+        return;
+      }
+      seen.add(key);
+      unique.push(r);
+    });
+    return unique;
+  }
+
+  function getTabRecords(semList) {
+    if (activeSourceTab === "ONLINE") {
+      return semList.filter(r => normSource(r) === "Online Portal");
+    }
+    return semList.filter(r => normSource(r) === "Campus Visit");
+  }
+
+  function getFilteredTabRecords() {
+    const semList = getSemRecords();
+    const tabList = getTabRecords(semList);
+    const q = document.getElementById("qSearch").value.trim().toLowerCase();
+    const pr = document.getElementById("fProgram").value;
+    const st = document.getElementById("fStatus").value;
+    const sc = document.getElementById("fScholarship").value;
+    const df = document.getElementById("fDocs").value;
+
+    return tabList.filter(r => {
+      const rp = normProg(r.Program);
+      const rs = normStatus(r.Stage);
+      const ds = getDocsStats(r);
+      const hasDocRem = Boolean((r.Documents_Remarks || "").trim());
+      if (pr !== "ALL" && rp !== pr) return false;
+      if (st !== "ALL" && rs !== st) return false;
+      if (sc !== "ALL" && (r.Scholarship || "") !== sc) return false;
+      if (df === "COMPLETE" && ds.done < ds.total) return false;
+      if (df === "PENDING" && ds.done >= ds.total) return false;
+      if (df === "HAS_REMARKS" && !hasDocRem) return false;
+      if (q) {
+        const hay = [r.Application_ID, r.Full_Name, r.Mobile_Num, rp, rs, r.Scholarship, r.Remarks, r.Last_Modified].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderAll() {
+    document.getElementById("semesterHeading").textContent = activeSemester;
+    document.getElementById("matrixSemChip").textContent = activeSemester;
+
+    const semList = getSemRecords();
+    const countedApps = getCountedApplications(semList);
+    const onlineAll = semList.filter(r => normSource(r) === "Online Portal");
+    const visitAll = semList.filter(r => normSource(r) === "Campus Visit");
+    const filtered = getFilteredTabRecords();
+
+    document.getElementById("tabOnlineCount").textContent = onlineAll.length;
+    document.getElementById("tabVisitCount").textContent = visitAll.length;
+
+    const totalCounted = countedApps.length;
+    const portalCounted = countedApps.filter(r => normSource(r) === "Online Portal").length;
+    const visitFilledCounted = countedApps.filter(r => normSource(r) === "Campus Visit").length;
+    const paid = countedApps.filter(r => normStatus(r.Stage) === "Paid").length;
+    const vouch = countedApps.filter(r => normStatus(r.Stage) === "Voucher Sent").length;
+    const disc = countedApps.filter(r => normStatus(r.Stage) === "Under Discussion").length;
+    const ni = countedApps.filter(r => normStatus(r.Stage) === "Not Interested").length;
+    const vouchSum = countedApps.reduce((a, r) => a + (Number(r.Voucher_Amount) || 0), 0);
+    const revSum = countedApps.reduce((a, r) => a + (Number(r.Fee_Paid_Amount) || 0), 0);
+    const fullDocsPaid = countedApps.filter(r => normStatus(r.Stage) === "Paid" && getDocsStats(r).done === 12).length;
+    const convPct = totalCounted ? Math.round((paid / totalCounted) * 100) : 0;
+
+    document.getElementById("countedAppsBadge").textContent = `${totalCounted} Counted Applications`;
+    document.getElementById("kpiTotal").textContent = totalCounted;
+    document.getElementById("kpiSplit").textContent = `Online: ${portalCounted} | Visit Filled: ${visitFilledCounted}`;
+    document.getElementById("kpiPaid").textContent = paid;
+    document.getElementById("kpiConvRate").textContent = convPct + "%";
+    document.getElementById("kpiDocsComplete").textContent = `Full Docs: ${fullDocsPaid} / ${paid} Paid`;
+    document.getElementById("kpiVoucher").textContent = vouch;
+    document.getElementById("kpiVoucherSum").textContent = "Voucher Sum: Rs. " + fmtNum(vouchSum);
+    document.getElementById("kpiDisc").textContent = disc;
+    document.getElementById("kpiNI").textContent = ni;
+    document.getElementById("kpiRevenue").textContent = "Rs. " + fmtNum(revSum);
+
+    // Program Matrix (Counted Applications Only)
+    let tA=0, tP=0, tV=0, tD=0, tN=0;
+    document.getElementById("matrixTbody").innerHTML = PROGRAMS.map(p => {
+      const sub = countedApps.filter(r => normProg(r.Program) === p);
+      const a = sub.length;
+      const pd = sub.filter(r => normStatus(r.Stage) === "Paid").length;
+      const vc = sub.filter(r => normStatus(r.Stage) === "Voucher Sent").length;
+      const dc = sub.filter(r => normStatus(r.Stage) === "Under Discussion").length;
+      const nc = sub.filter(r => normStatus(r.Stage) === "Not Interested").length;
+      tA+=a; tP+=pd; tV+=vc; tD+=dc; tN+=nc;
+      return `<tr>
+        <td>${p}</td>
+        <td class="num-c"><span class="chip chip-disc">${a}</span></td>
+        <td class="num-c"><span class="chip chip-paid">${pd}</span></td>
+        <td class="num-c"><span class="chip chip-vouch">${vc}</span></td>
+        <td class="num-c"><span class="chip chip-disc">${dc}</span></td>
+        <td class="num-c"><span class="chip chip-ni">${nc}</span></td>
+      </tr>`;
+    }).join("") + `<tr class="total-row"><td>Total</td><td class="num-c">${tA}</td><td class="num-c">${tP}</td><td class="num-c">${tV}</td><td class="num-c">${tD}</td><td class="num-c">${tN}</td></tr>`;
+
+    // Scholarships (Counted Applications Only)
+    let schSum = 0;
+    document.getElementById("scholarshipBody").innerHTML = SCHOLARSHIPS.map(s => {
+      const c = countedApps.filter(r => (r.Scholarship || "") === s).length;
+      schSum += c;
+      return `<div class="sch-item"><span>${esc(s)}</span><span class="chip chip-disc">${c}</span></div>`;
+    }).join("") + `<div class="sch-item sch-total"><span>Total Assigned</span><span>${schSum}</span></div>`;
+
+    // Tab Labels
+    const isOnlineTab = activeSourceTab === "ONLINE";
+    document.getElementById("activeSectionTitle").textContent = isOnlineTab ? "Online Applications" : "Campus Visits";
+    document.getElementById("sourceRuleNote").textContent = isOnlineTab
+      ? "Online Applications: Counted in Total Leads & KPIs"
+      : "Campus Visits: Only 'App Filled' visits are counted in Total Leads & KPIs";
+
+    const currentTabTotal = isOnlineTab ? onlineAll.length : visitAll.length;
+    document.getElementById("visCount").textContent = filtered.length;
+    document.getElementById("totCount").textContent = currentTabTotal;
+
+    const tbody = document.getElementById("rosterTbody");
+    const mob = document.getElementById("mobileRoster");
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:26px;color:var(--ink-500);">No records found in ${isOnlineTab ? "Online Applications" : "Campus Visits"}.</td></tr>`;
+      mob.innerHTML = `<div style="text-align:center;padding:20px;color:var(--ink-500);">No records found.</div>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((r, i) => {
+      const pr = normProg(r.Program);
+      const st = normStatus(r.Stage);
+      const ds = getDocsStats(r);
+      const paidAmt = Number(r.Fee_Paid_Amount) || 0;
+      const filled = isAppFilled(r);
+
+      let stKey = "Discussion";
+      if (st === "Paid") stKey = "Paid";
+      else if (st === "Voucher Sent") stKey = "Voucher";
+      else if (st === "Not Interested") stKey = "NotInterested";
+
+      const docCls = ds.done === 12 ? "tag-docs-ok" : (ds.done > 0 ? "tag-docs-part" : "tag-docs-zero");
+      const filledBadge = filled
+        ? `<span class="tag tag-filled">App Filled</span>`
+        : `<span class="tag tag-unfilled">Visit Only (Not Counted)</span>`;
+
+      const stampText = r.Last_Modified
+        ? `Updated: ${esc(r.Last_Modified)}${r.Last_Change_Summary ? " (" + esc(r.Last_Change_Summary) + ")" : ""}`
+        : "";
+
+      return `<tr class="st-row-${stKey}" data-open-id="${esc(r.Record_ID)}">
+        <td>${i + 1}</td>
+        <td><strong>${esc(r.Application_ID || "-")}</strong></td>
+        <td>
+          <strong>${esc(r.Full_Name)}</strong><br>
+          ${filledBadge}
+        </td>
+        <td><span class="tag tag-prog">${esc(pr)}</span></td>
+        <td>${esc(r.Mobile_Num || "-")}</td>
+        <td><span class="status-pill sp-${stKey}">${esc(st)}</span></td>
+        <td>
+          <div>${esc(r.Remarks || "-")}</div>
+          ${stampText ? `<span class="last-chg-stamp">${stampText}</span>` : ""}
+        </td>
+        <td><span class="tag ${docCls}">Docs ${ds.done}/12</span></td>
+        <td>${r.Scholarship ? esc(r.Scholarship) : "-"}</td>
+        <td>${paidAmt > 0 ? "<strong>Rs. " + fmtNum(paidAmt) + "</strong>" : "-"}</td>
+      </tr>`;
+    }).join("");
+
+    mob.innerHTML = filtered.map((r, i) => {
+      const pr = normProg(r.Program);
+      const st = normStatus(r.Stage);
+      const ds = getDocsStats(r);
+      let stKey = "Discussion";
+      if (st === "Paid") stKey = "Paid";
+      else if (st === "Voucher Sent") stKey = "Voucher";
+      else if (st === "Not Interested") stKey = "NotInterested";
+
+      return `<div class="mob-card st-${stKey}" data-open-id="${esc(r.Record_ID)}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong>${i+1}. ${esc(r.Full_Name)}</strong>
+          <span class="status-pill sp-${stKey}">${esc(st)}</span>
+        </div>
+        <div style="font-size:12px;margin-top:4px;">${esc(pr)} &bull; ${esc(r.Application_ID || "-")} &bull; ${esc(r.Mobile_Num || "-")}</div>
+        <div style="font-size:12px;margin-top:5px;">${esc(r.Remarks || "-")}</div>
+        ${r.Last_Modified ? `<div style="font-size:10.5px;margin-top:4px;font-weight:700;">Last Change: ${esc(r.Last_Modified)}</div>` : ""}
+        <div style="margin-top:6px;font-size:11px;font-weight:800;">Docs: ${ds.done}/12</div>
+      </div>`;
+    }).join("");
+  }
+
+  function openCandidateDrawer(id) {
+    activeDrawerId = id;
+    const isNew = !id;
+    const defaultSrc = activeSourceTab === "VISIT" ? "Campus Visit" : "Online Portal";
+    const r = isNew ? {
+      Record_ID: (defaultSrc === "Campus Visit" ? "VISIT-" : "PORTAL-") + Date.now(),
+      Semester: activeSemester,
+      Lead_Source: defaultSrc,
+      Application_Filled: defaultSrc === "Online Portal",
+      Application_ID: "",
+      Program: "MBA 2",
+      Full_Name: "",
+      Mobile_Num: "",
+      Father_Name: "",
+      Stage: "Under Discussion",
+      Scholarship: "",
+      Voucher_Amount: "",
+      Fee_Paid_Amount: "",
+      Email_Address: "",
+      Remarks: "",
+      Documents: {},
+      Documents_Remarks: "",
+      Last_Modified: "",
+      Last_Change_Summary: ""
+    } : records.find(x => x.Record_ID === id);
+
+    if (!r) return;
+    drawerDraftDocs = Object.assign({}, r.Documents || {});
+
+    document.getElementById("drawerName").textContent = isNew ? ("New " + defaultSrc) : (r.Full_Name || "Candidate");
+    document.getElementById("drawerMeta").textContent = `${r.Semester || activeSemester} • ${normSource(r)} • ${normProg(r.Program)}`;
+    document.getElementById("drawerLastModified").textContent = r.Last_Modified
+      ? `Last Change: ${r.Last_Modified}${r.Last_Change_Summary ? " — " + r.Last_Change_Summary : ""}`
+      : "Last Change: No changes logged yet";
+
+    document.getElementById("d_semester").value = r.Semester || activeSemester;
+    document.getElementById("d_source").value = normSource(r);
+    document.getElementById("d_appFilled").checked = isAppFilled(r);
+    document.getElementById("d_appId").value = r.Application_ID || "";
+    document.getElementById("d_program").value = normProg(r.Program);
+    document.getElementById("d_fullName").value = r.Full_Name || "";
+    document.getElementById("d_mobile").value = r.Mobile_Num || "";
+    document.getElementById("d_fatherName").value = r.Father_Name || "";
+    document.getElementById("d_stage").value = normStatus(r.Stage);
+    document.getElementById("d_scholarship").value = r.Scholarship || "";
+    document.getElementById("d_voucherAmt").value = r.Voucher_Amount || "";
+    document.getElementById("d_paidAmt").value = r.Fee_Paid_Amount || "";
+    document.getElementById("d_email").value = r.Email_Address || "";
+    document.getElementById("d_remarks").value = r.Remarks || "";
+    document.getElementById("d_docsRemarks").value = r.Documents_Remarks || "";
+
+    ["d_semester","d_source","d_program","d_stage","d_scholarship","d_appFilled"].forEach(fid => {
+      document.getElementById(fid).disabled = !isAdmin;
+    });
+    ["d_appId","d_fullName","d_mobile","d_fatherName","d_voucherAmt","d_paidAmt","d_email","d_remarks","d_docsRemarks"].forEach(fid => {
+      document.getElementById(fid).readOnly = !isAdmin;
+    });
+    document.getElementById("drawerDeleteBtn").style.display = (!isNew && isAdmin) ? "inline-flex" : "none";
+
+    renderDrawerDocs();
+    buildWhatsAppDrafts(r);
+    switchDrawerTab("profile");
+    document.getElementById("candidateDrawerBackdrop").classList.add("open");
+  }
+
+  function renderDrawerDocs() {
+    let done = 0;
+    const html = REQUIRED_DOCS.map((doc, idx) => {
+      const ok = !!drawerDraftDocs[doc];
+      if (ok) done++;
+      return `<div class="check-row ${ok ? "done" : "pend"}">
+        <label>
+          <input type="checkbox" class="drawer-doc-cb" data-doc-idx="${idx}" ${ok ? "checked" : ""} ${isAdmin ? "" : "disabled"}>
+          <span>${idx + 1}. ${esc(doc)}</span>
+        </label>
+        <span style="font-size:10px;font-weight:800;">${ok ? "SUBMITTED" : "PENDING"}</span>
+      </div>`;
+    }).join("");
+    const pct = Math.round((done / REQUIRED_DOCS.length) * 100);
+    document.getElementById("drawerChecklist").innerHTML = html;
+    document.getElementById("drawerDocsCount").textContent = `${done}/12`;
+    document.getElementById("drawerDocsSummary").textContent = `Submitted: ${done} / 12 | Pending: ${12 - done}`;
+    document.getElementById("drawerDocsPct").textContent = `${pct}% Complete`;
+    document.getElementById("drawerDocsBar").style.width = `${pct}%`;
+  }
+
+  function buildWhatsAppDrafts(r) {
+    const name = r.Full_Name || "Candidate";
+    const prog = normProg(r.Program);
+    const vAmt = r.Voucher_Amount ? ("Rs. " + fmtNum(r.Voucher_Amount)) : "applicable semester fee";
+    const pendingDocs = REQUIRED_DOCS.filter(d => !drawerDraftDocs[d]);
+
+    document.getElementById("waMsgFollowup").textContent =
+      `Assalam-o-Alaikum ${name},\nGreetings from Salim Habib University (SHU) Admissions Office regarding your ${prog} Weekend Program application.\nKindly share your availability for campus visit / admission test this weekend.\nRegards,\nAdmissions Office – SHU`;
+
+    document.getElementById("waMsgVoucher").textContent =
+      `Assalam-o-Alaikum ${name},\nYour fee voucher (${vAmt}) for ${prog} Weekend Program at Salim Habib University has been issued.\nPlease submit the fee before due date to confirm your seat for ${r.Semester || activeSemester}.\nRegards,\nAdmissions Office – SHU`;
+
+    document.getElementById("waMsgDocs").textContent =
+      `Assalam-o-Alaikum ${name},\nPlease submit your remaining admission documents (${pendingDocs.length} pending) for ${prog} at Salim Habib University:\n- ${pendingDocs.slice(0, 5).join("\n- ") || "All documents submitted!"}\nRegards,\nAdmissions Office – SHU`;
+  }
+
+  function switchDrawerTab(tabName) {
+    ["profile", "docs", "whatsapp"].forEach(t => {
+      document.getElementById("dtab-" + t).style.display = (t === tabName) ? "block" : "none";
+    });
+    document.querySelectorAll(".d-tab").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-dtab") === tabName);
+    });
+  }
+
+  function detectChangeSummary(oldRec, nextVal) {
+    if (!oldRec) return "Created record";
+    const notes = [];
+    if ((oldRec.Remarks || "") !== nextVal.Remarks) notes.push("Remarks updated");
+    if (normStatus(oldRec.Stage) !== nextVal.Stage) notes.push(`Status: ${nextVal.Stage}`);
+    if ((oldRec.Scholarship || "") !== nextVal.Scholarship) notes.push("Scholarship updated");
+    if ((oldRec.Fee_Paid_Amount || "") !== nextVal.Fee_Paid_Amount) notes.push("Paid fee updated");
+    if ((oldRec.Voucher_Amount || "") !== nextVal.Voucher_Amount) notes.push("Voucher amount updated");
+    if (Boolean(oldRec.Application_Filled) !== Boolean(nextVal.Application_Filled)) {
+      notes.push(nextVal.Application_Filled ? "Marked App Filled" : "Unmarked App Filled");
+    }
+    if ((oldRec.Documents_Remarks || "") !== nextVal.Documents_Remarks) notes.push("Doc remarks updated");
+    if (JSON.stringify(oldRec.Documents || {}) !== JSON.stringify(nextVal.Documents || {})) {
+      notes.push("Documents checklist updated");
+    }
+    if ((oldRec.Full_Name || "") !== nextVal.Full_Name || (oldRec.Mobile_Num || "") !== nextVal.Mobile_Num || normProg(oldRec.Program) !== nextVal.Program) {
+      notes.push("Profile details updated");
+    }
+    return notes.length ? notes.join(", ") : "Saved";
+  }
+
+  function saveDrawerRecord() {
+    if (!isAdmin) return;
+    const name = document.getElementById("d_fullName").value.trim();
+    if (!name) return alert("Student Name is required.");
+
+    const srcVal = document.getElementById("d_source").value;
+    const filledVal = (srcVal === "Online Portal") ? true : document.getElementById("d_appFilled").checked;
+    const stamp = nowStamp();
+
+    const nextPayload = {
+      Semester: document.getElementById("d_semester").value,
+      Lead_Source: srcVal,
+      Application_Filled: filledVal,
+      Application_ID: document.getElementById("d_appId").value.trim(),
+      Program: document.getElementById("d_program").value,
+      Full_Name: name,
+      Mobile_Num: normMobile(document.getElementById("d_mobile").value.trim()),
+      Father_Name: document.getElementById("d_fatherName").value.trim(),
+      Stage: document.getElementById("d_stage").value,
+      Scholarship: document.getElementById("d_scholarship").value,
+      Voucher_Amount: document.getElementById("d_voucherAmt").value.trim(),
+      Fee_Paid_Amount: document.getElementById("d_paidAmt").value.trim(),
+      Email_Address: document.getElementById("d_email").value.trim().toLowerCase(),
+      Remarks: document.getElementById("d_remarks").value.trim(),
+      Documents: Object.assign({}, drawerDraftDocs),
+      Documents_Remarks: document.getElementById("d_docsRemarks").value.trim(),
+      Last_Modified: stamp
+    };
+
+    if (activeDrawerId) {
+      const idx = records.findIndex(x => x.Record_ID === activeDrawerId);
+      if (idx !== -1) {
+        const oldRec = records[idx];
+        nextPayload.Last_Change_Summary = detectChangeSummary(oldRec, nextPayload);
+        records[idx] = Object.assign({}, oldRec, nextPayload);
+      }
+    } else {
+      nextPayload.Last_Change_Summary = "Created new record";
+      records.unshift(Object.assign({ Record_ID: (srcVal === "Campus Visit" ? "VISIT-" : "PORTAL-") + Date.now() }, nextPayload));
+    }
+
+    document.getElementById("candidateDrawerBackdrop").classList.remove("open");
+    pushCloud(false);
+  }
+
+  function handlePortalImport(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const stamp = nowStamp();
+    const process = (rows) => {
+      let added = 0, updated = 0;
+      rows.forEach(row => {
+        const rawP = String(row["Program 1"] || row["Program"] || "").toLowerCase();
+        if (!rawP) return;
+        const prog = rawP.includes("bba") ? "BBA 2.5" : (rawP.includes("1.5") ? "MBA 1.5" : (rawP.includes("mba") ? "MBA 2" : null));
+        if (!prog) return;
+        const appId = String(row["Application ID"] || "").trim();
+        const name = String(row["Full Name"] || [row["First Name"], row["Last Name"]].filter(Boolean).join(" ")).trim();
+        const mob = normMobile(row["Mobile Num"] || row["Mobile"] || "");
+        const existing = records.find(r => (r.Semester || DEFAULT_SEMESTER) === activeSemester && ((appId && r.Application_ID === appId) || (mob && normMobile(r.Mobile_Num) === mob)));
+        if (existing) {
+          if (!/application form filled/i.test(existing.Remarks || "")) {
+            existing.Remarks = (existing.Remarks ? existing.Remarks + " | " : "") + "Application form filled" + (appId ? ` (#${appId})` : "");
+            existing.Application_Filled = true;
+            existing.Last_Modified = stamp;
+            existing.Last_Change_Summary = "Application form filled (Portal import)";
+            updated++;
+          }
+        } else {
+          records.unshift({
+            Record_ID: "PORTAL-" + Date.now() + "-" + Math.floor(Math.random()*999),
+            Semester: activeSemester,
+            Application_ID: appId,
+            Full_Name: name,
+            Father_Name: "",
+            Mobile_Num: mob,
+            Email_Address: String(row["Email Address"] || "").trim().toLowerCase(),
+            Program: prog,
+            Lead_Source: "Online Portal",
+            Application_Filled: true,
+            Stage: "Under Discussion",
+            Scholarship: "",
+            Voucher_Amount: "",
+            Fee_Paid_Amount: "",
+            Remarks: "Application form filled",
+            Documents: {},
+            Documents_Remarks: "",
+            Last_Modified: stamp,
+            Last_Change_Summary: "Imported from Portal"
+          });
+          added++;
+        }
+      });
+      activeSourceTab = "ONLINE";
+      document.querySelectorAll(".src-tab-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-source-tab") === "ONLINE"));
+      pushCloud(false);
+      alert(`Import Complete:\n• New Online Applications Added: ${added}\n• Existing Records Updated: ${updated}`);
+    };
+    if (file.name.toLowerCase().endsWith(".csv")) {
+      Papa.parse(file, { header: true, skipEmptyLines: true, complete: r => process(r.data) });
+    } else {
+      const rd = new FileReader();
+      rd.onload = e => {
+        const wb = XLSX.read(e.target.result, { type: "array" });
+        process(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" }));
+      };
+      rd.readAsArrayBuffer(file);
+    }
+    ev.target.value = "";
+  }
+
+  function exportCurrentTabExcel() {
+    const data = getFilteredTabRecords().map((r, i) => {
+      const ds = getDocsStats(r);
+      return {
+        "S No": i + 1,
+        "Semester": r.Semester || activeSemester,
+        "Category": normSource(r),
+        "App Filled": isAppFilled(r) ? "Yes" : "No",
+        "ID / Visit": r.Application_ID,
+        "Student Name": r.Full_Name,
+        "Program": normProg(r.Program),
+        "Mobile": r.Mobile_Num,
+        "Status": normStatus(r.Stage),
+        "Remarks": r.Remarks,
+        "Last Change": r.Last_Modified || "",
+        "Docs Submitted": `${ds.done}/12`,
+        "Document Remarks": r.Documents_Remarks || "",
+        "Scholarship": r.Scholarship || "",
+        "Paid (Rs.)": Number(r.Fee_Paid_Amount) || 0
+      };
+    });
+    const wb = XLSX.utils.book_new();
+    const sheetName = (activeSourceTab === "ONLINE" ? "Online_Apps_" : "Campus_Visits_") + activeSemester.replace(/\s+/g, "_");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), sheetName.slice(0, 31));
+    XLSX.writeFile(wb, `${sheetName}.xlsx`);
+  }
+
+  // Event Wiring
+  document.addEventListener("click", e => {
+    const t = e.target;
+    const btn = t.closest("button, .kpi-card, tr[data-open-id], .mob-card[data-open-id]");
+    if (!btn) {
+      if (t.id === "candidateDrawerBackdrop") document.getElementById("candidateDrawerBackdrop").classList.remove("open");
+      return;
+    }
+
+    if (btn.id === "authToggleBtn") {
+      if (isAdmin) {
+        isAdmin = false;
+        sessionStorage.removeItem("shu_admin_unlocked");
+        applyAuthUI();
+      } else {
+        document.getElementById("pinErr").style.display = "none";
+        document.getElementById("pinField").value = "";
+        document.getElementById("pinOverlay").classList.add("open");
+        setTimeout(() => document.getElementById("pinField").focus(), 40);
+      }
+      return;
+    }
+    if (btn.id === "submitPinBtn") {
+      if (document.getElementById("pinField").value.trim() === ADMIN_PIN) {
+        isAdmin = true;
+        sessionStorage.setItem("shu_admin_unlocked", "true");
+        document.getElementById("pinOverlay").classList.remove("open");
+        applyAuthUI();
+      } else {
+        document.getElementById("pinErr").style.display = "block";
+      }
+      return;
+    }
+    if (btn.id === "closePinBtn" || btn.id === "cancelPinBtn") {
+      document.getElementById("pinOverlay").classList.remove("open");
+      return;
+    }
+    if (btn.id === "printBtn") { window.print(); return; }
+    if (btn.id === "rowColorModeBtn") {
+      fullRowMode = !fullRowMode;
+      document.body.classList.toggle("full-row-colors", fullRowMode);
+      document.body.classList.toggle("subtle-row-colors", !fullRowMode);
+      btn.textContent = fullRowMode ? "Row Style: Full Color" : "Row Style: Subtle Accent";
+      return;
+    }
+    if (btn.hasAttribute("data-source-tab")) {
+      activeSourceTab = btn.getAttribute("data-source-tab");
+      document.querySelectorAll(".src-tab-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-source-tab") === activeSourceTab));
+      renderAll();
+      return;
+    }
+    if (btn.id === "mergeMissingSeedBtn") { mergeMissingSeed(); return; }
+    if (btn.id === "refreshSheetBtn") { pullCloud(); return; }
+    if (btn.id === "configSheetBtn") {
+      document.getElementById("sheetUrlField").value = localStorage.getItem(URL_KEY) || "";
+      document.getElementById("sheetOverlay").classList.add("open");
+      return;
+    }
+    if (btn.id === "closeSheetBtn" || btn.id === "cancelSheetBtn") {
+      document.getElementById("sheetOverlay").classList.remove("open");
+      return;
+    }
+    if (btn.id === "saveSheetBtn") {
+      const u = document.getElementById("sheetUrlField").value.trim();
+      if (u) localStorage.setItem(URL_KEY, u); else localStorage.removeItem(URL_KEY);
+      document.getElementById("sheetOverlay").classList.remove("open");
+      pullCloud();
+      return;
+    }
+    if (btn.id === "newVisitBtn") {
+      activeSourceTab = "VISIT";
+      document.querySelectorAll(".src-tab-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-source-tab") === "VISIT"));
+      openCandidateDrawer(null);
+      return;
+    }
+    if (btn.id === "exportXlsxBtn") { exportCurrentTabExcel(); return; }
+    if (btn.id === "pushCloudBtn") { pushCloud(true); return; }
+    if (btn.id === "clearFiltersBtn") {
+      document.getElementById("qSearch").value = "";
+      ["fProgram","fStatus","fScholarship","fDocs"].forEach(id => document.getElementById(id).value = "ALL");
+      document.querySelectorAll(".kpi-card").forEach(k => k.classList.remove("active-filter"));
+      renderAll();
+      return;
+    }
+    if (btn.id === "closeDrawerBtn" || btn.id === "drawerCancelBtn") {
+      document.getElementById("candidateDrawerBackdrop").classList.remove("open");
+      return;
+    }
+    if (btn.id === "drawerSaveBtn") { saveDrawerRecord(); return; }
+    if (btn.id === "drawerDeleteBtn") {
+      if (activeDrawerId && confirm("Permanently delete this student record?")) {
+        records = records.filter(x => x.Record_ID !== activeDrawerId);
+        document.getElementById("candidateDrawerBackdrop").classList.remove("open");
+        pushCloud(false);
+      }
+      return;
+    }
+    if (btn.classList.contains("d-tab")) {
+      switchDrawerTab(btn.getAttribute("data-dtab"));
+      return;
+    }
+    if (btn.hasAttribute("data-wa-send")) {
+      const msg = document.getElementById(btn.getAttribute("data-wa-send")).textContent;
+      const mob = normMobile(document.getElementById("d_mobile").value);
+      if (!mob) return alert("No valid mobile number found.");
+      const intl = mob.startsWith("0") ? ("92" + mob.slice(1)) : mob;
+      window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, "_blank");
+      return;
+    }
+    if (btn.classList.contains("kpi-card")) {
+      const st = btn.getAttribute("data-kpi-filter");
+      document.getElementById("fStatus").value = st;
+      document.querySelectorAll(".kpi-card").forEach(k => k.classList.remove("active-filter"));
+      if (st !== "ALL") btn.classList.add("active-filter");
+      renderAll();
+      return;
+    }
+    if (btn.hasAttribute("data-open-id")) {
+      openCandidateDrawer(btn.getAttribute("data-open-id"));
+    }
+  });
+
+  document.addEventListener("change", e => {
+    const t = e.target;
+    if (t.id === "semesterSelect") {
+      activeSemester = t.value;
+      localStorage.setItem(SEM_KEY, activeSemester);
+      renderAll();
+      return;
+    }
+    if (t.id === "portalImportInput") { handlePortalImport(e); return; }
+    if (["fProgram","fStatus","fScholarship","fDocs"].includes(t.id)) {
+      renderAll();
+      return;
+    }
+    if (t.classList.contains("drawer-doc-cb")) {
+      const idx = Number(t.getAttribute("data-doc-idx"));
+      const doc = REQUIRED_DOCS[idx];
+      if (doc) {
+        drawerDraftDocs[doc] = t.checked;
+        renderDrawerDocs();
+      }
+    }
+  });
+
+  document.addEventListener("input", e => {
+    if (e.target.id === "qSearch") renderAll();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      document.getElementById("candidateDrawerBackdrop").classList.remove("open");
+      document.getElementById("pinOverlay").classList.remove("open");
+      document.getElementById("sheetOverlay").classList.remove("open");
+    }
+    if (e.key === "Enter" && document.activeElement.id === "pinField") {
+      document.getElementById("submitPinBtn").click();
+    }
+  });
+
+  if (sessionStorage.getItem("shu_admin_unlocked") === "true") isAdmin = true;
+  applyAuthUI();
+  pullCloud();
+})();
+</script>
+</body>
+</html>
